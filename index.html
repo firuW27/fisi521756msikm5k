@@ -63,6 +63,14 @@
   .field input{width:100%;height:43px;border:1px solid #d5deea;border-radius:10px;background:#fff;padding:0 12px;color:var(--ink);outline:none;transition:.15s}
   .field input:focus{border-color:#5b8df5;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
   .field input:disabled{background:#f1f5f9;color:#64748b}
+  .monthly-input-notice{grid-column:1/-1;display:flex;flex-direction:column;gap:3px;padding:12px 14px;border:1px solid #f2c46d;border-left:5px solid #d97706;border-radius:12px;background:#fffbeb;color:#78350f}
+  .monthly-input-notice strong{font-size:14px;font-weight:850}
+  .monthly-input-notice span{font-size:11px;line-height:1.55}
+  .monthly-entry .field label,.monthly-entry label{font-weight:800}
+  .monthly-entry input{border:2px solid #9bb7e8;background:#fff}
+  .monthly-entry input:focus{border-color:#2563eb}
+  .annual-conversion{margin-top:6px;padding:7px 10px;border-radius:9px;background:#eef4ff;color:#334155;font-size:12px}
+  .annual-conversion strong{color:#1d4ed8;font-weight:850;font-variant-numeric:tabular-nums}
   .help{font-size:11px;color:var(--muted);margin-top:5px}
   .divider{height:1px;background:var(--line);margin:18px 0}
   .inline-info{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:12px;background:#f6f8fc;margin-top:14px}
@@ -324,13 +332,14 @@
           <h2><span class="section-icon">⌂</span>3. FIRE後の生活設計</h2>
           <p class="sub">生活費はFIRE開始時点を基準にインフレ調整します。年金は受給開始年齢以降、FIRE前は現金に積み立て、FIRE後は生活費に充当します（名目固定額）。配当金は個別株の売却割合に応じて減少します。</p>
           <div class="form-grid">
-            <div class="field"><label for="expenseUnder60">年間生活費（60歳未満） <span class="unit">万円／年</span></label><input id="expenseUnder60" type="number" min="0" step="0.1" value="0"></div>
-            <div class="field"><label for="expense60to64">年間生活費（60〜64歳） <span class="unit">万円／年</span></label><input id="expense60to64" type="number" min="0" step="0.1" value="0"></div>
-            <div class="field"><label for="expense65plus">年間生活費（65歳以上） <span class="unit">万円／年</span></label><input id="expense65plus" type="number" min="0" step="0.1" value="0"></div>
+            <div class="monthly-input-notice"><strong>重要：生活費は「毎月の金額」を入力してください。</strong><span>入力した月額を12倍し、年間生活費を自動計算して表示します。シミュレーションでは年間換算額を使用します。</span></div>
+            <div class="field monthly-entry"><label for="expenseUnder60Monthly">60歳未満の生活費 <span class="unit">月額・万円／月</span></label><input id="expenseUnder60Monthly" type="number" min="0" step="0.1" value="0" inputmode="decimal"><div class="annual-conversion">年間換算：<strong id="expenseUnder60AnnualDisplay">0万円／年</strong></div></div>
+            <div class="field monthly-entry"><label for="expense60to64Monthly">60〜64歳の生活費 <span class="unit">月額・万円／月</span></label><input id="expense60to64Monthly" type="number" min="0" step="0.1" value="0" inputmode="decimal"><div class="annual-conversion">年間換算：<strong id="expense60to64AnnualDisplay">0万円／年</strong></div></div>
+            <div class="field monthly-entry"><label for="expense65plusMonthly">65歳以上の生活費 <span class="unit">月額・万円／月</span></label><input id="expense65plusMonthly" type="number" min="0" step="0.1" value="0" inputmode="decimal"><div class="annual-conversion">年間換算：<strong id="expense65plusAnnualDisplay">0万円／年</strong></div></div>
             <div class="field"><label for="cashTarget">キャッシュ・クッション目標額 <span class="unit">万円</span></label><input id="cashTarget" type="number" min="0" step="0.1" value=""><div class="help">初期値は現在のキャッシュ・クッション残高です。必要に応じて変更してください。</div></div>
             <div class="field"><label for="pensionStartAge">年金受給開始年齢 <span class="unit">歳</span></label><input id="pensionStartAge" type="number" min="40" max="100" step="1" value="65"></div>
-            <div class="field"><label for="annualPension">年間税引後年金額 <span class="unit">万円／年</span></label><input id="annualPension" type="number" min="0" step="0.1" value="0"><div class="help">受給開始年齢以降、FIRE前はキャッシュ・クッションへ加算し、FIRE後は生活費に充当します。名目固定額で、インフレによる増額はありません。毎月の現金貯蓄額に年金分を含めている場合は二重計上にご注意ください。</div></div>
-            <div class="field"><label for="inflation">インフレ率 <span class="unit">%／年・初期値2.5%</span></label><input id="inflation" type="number" min="-10" max="30" step="0.1" value="2.5"></div>
+            <div class="field monthly-entry"><label for="monthlyPension">税引後年金額 <span class="unit">月額・万円／月</span></label><input id="monthlyPension" type="number" min="0" step="0.1" value="0" inputmode="decimal"><div class="annual-conversion">年間換算：<strong id="annualPensionDisplay">0万円／年</strong></div><div class="help">必ず毎月受け取る金額を入力してください。年間額は月額×12で自動計算します。受給開始後、FIRE前はキャッシュ・クッションへ加算し、FIRE後は生活費に充当します。名目固定額で、インフレによる増額はありません。毎月の現金貯蓄額に年金分を含めている場合は二重計上にご注意ください。</div></div>
+            <div class="field"><label for="inflation">インフレ率 <span class="unit">%／年・初期値2.0%</span></label><input id="inflation" type="number" min="-10" max="30" step="0.1" value="2.0"></div>
           </div>
         </section>
 
@@ -504,15 +513,15 @@
 // ※HTML/JavaScriptに記載されるため、本格的なセキュリティ機能ではありません。
 // ============================================================
 const APP_PASSWORD = 'fire2026';
-const STORAGE_KEY = 'fireAssetSimulator.inputs.v5';
-const LEGACY_STORAGE_KEYS = ['fireAssetSimulator.inputs.v4','fireAssetSimulator.inputs.v3','fireAssetSimulator.inputs.v2','fireAssetSimulator.inputs.v1'];
+const STORAGE_KEY = 'fireAssetSimulator.inputs.v6';
+const LEGACY_STORAGE_KEYS = ['fireAssetSimulator.inputs.v5','fireAssetSimulator.inputs.v4','fireAssetSimulator.inputs.v3','fireAssetSimulator.inputs.v2','fireAssetSimulator.inputs.v1'];
 const AUTH_KEY = 'fireAssetSimulator.auth.v1';
 
 const inputIds = [
   'currentAge','endAge','mutualFunds','stocks','cash','dividend',
   'monthlyInvest','monthlyCash','accumulationYears',
-  'expenseUnder60','expense60to64','expense65plus','cashTarget',
-  'pensionStartAge','annualPension','inflation','fundsExpectedReturn','fundsVolatility',
+  'expenseUnder60Monthly','expense60to64Monthly','expense65plusMonthly','cashTarget',
+  'pensionStartAge','monthlyPension','inflation','fundsExpectedReturn','fundsVolatility',
   'stocksExpectedReturn','stocksVolatility','normalCorrelation','stressCorrelation',
   'trials','withdrawalTax','crashThreshold','drawdownThreshold',
   'stressEntry','stressExit','stressShock','stressVolMultiplier','shockYear1','shockYear2','shockYear3','randomSeed'
@@ -588,15 +597,30 @@ function refreshDerived(){
     $('sideFireAge').textContent=fmt(fire,0)+'歳';
     $('sideYears').textContent=fmt(numberValue('endAge')-numberValue('currentAge'),0)+'年';
   }
+  updateMonthlyAnnualDisplays();
   if(!cashTargetWasEdited && $('cashTarget').value.trim()==='') $('cashTarget').placeholder='未入力なら現在のキャッシュ・クッション残高 '+formatMoneyMan(cash);
+}
+function monthlyToAnnual(id){return numberValue(id,0)*12;}
+function updateMonthlyAnnualDisplays(){
+  const pairs=[
+    ['expenseUnder60Monthly','expenseUnder60AnnualDisplay'],
+    ['expense60to64Monthly','expense60to64AnnualDisplay'],
+    ['expense65plusMonthly','expense65plusAnnualDisplay'],
+    ['monthlyPension','annualPensionDisplay']
+  ];
+  for(const [inputId,displayId] of pairs){
+    const monthly=numberValue(inputId,0);
+    const annual=monthly*12;
+    $(displayId).textContent=`${fmt(annual,1)}万円／年`;
+  }
 }
 function getInputs(){
   return {
     currentAge:numberValue('currentAge',NaN),endAge:numberValue('endAge',100),
     mutualFunds:numberValue('mutualFunds'),stocks:numberValue('stocks'),cash:numberValue('cash'),dividend:numberValue('dividend'),
     monthlyInvest:numberValue('monthlyInvest'),monthlyCash:numberValue('monthlyCash'),accumulationYears:numberValue('accumulationYears'),
-    expenseUnder60:numberValue('expenseUnder60'),expense60to64:numberValue('expense60to64'),expense65plus:numberValue('expense65plus'),cashTarget:getCashTarget(),
-    pensionStartAge:numberValue('pensionStartAge',65),annualPension:numberValue('annualPension'),inflation:numberValue('inflation',2.5),
+    expenseUnder60:monthlyToAnnual('expenseUnder60Monthly'),expense60to64:monthlyToAnnual('expense60to64Monthly'),expense65plus:monthlyToAnnual('expense65plusMonthly'),cashTarget:getCashTarget(),
+    pensionStartAge:numberValue('pensionStartAge',65),annualPension:monthlyToAnnual('monthlyPension'),inflation:numberValue('inflation',2.0),
     fundsExpectedReturn:numberValue('fundsExpectedReturn',5),fundsVolatility:numberValue('fundsVolatility',18),
     stocksExpectedReturn:numberValue('stocksExpectedReturn',2),stocksVolatility:numberValue('stocksVolatility',25),
     normalCorrelation:numberValue('normalCorrelation',0.75),stressCorrelation:numberValue('stressCorrelation',0.90),
@@ -633,7 +657,7 @@ function validateInputs(p){
   return errs;
 }
 function fieldName(k){
-  const map={mutualFunds:'投資信託評価額',stocks:'個別株評価額',cash:'現金・預金（キャッシュ・クッション）',dividend:'年間配当金',monthlyInvest:'毎月の投資額',monthlyCash:'毎月の現金貯蓄額',expenseUnder60:'60歳未満の年間生活費',expense60to64:'60〜64歳の年間生活費',expense65plus:'65歳以上の年間生活費',cashTarget:'キャッシュ・クッション目標額',annualPension:'年間年金額'};
+  const map={mutualFunds:'投資信託評価額',stocks:'個別株評価額',cash:'現金・預金（キャッシュ・クッション）',dividend:'年間配当金',monthlyInvest:'毎月の投資額',monthlyCash:'毎月の現金貯蓄額',expenseUnder60:'60歳未満の月額生活費（年間換算）',expense60to64:'60〜64歳の月額生活費（年間換算）',expense65plus:'65歳以上の月額生活費（年間換算）',cashTarget:'キャッシュ・クッション目標額',annualPension:'月額年金額（年間換算）'};
   return map[k]||k;
 }
 function saveInputs(){
@@ -659,19 +683,31 @@ function loadInputs(){
     if(raw)data=JSON.parse(raw);
   }catch(e){data=null;sourceKey=null;}
   if(data&&typeof data==='object'){
-    let migratedLegacyData=sourceKey!==STORAGE_KEY;
-    // One-time migration of prior defaults. After writing v5, user-entered values are preserved.
-    if(migratedLegacyData && Object.prototype.hasOwnProperty.call(data,'withdrawalTax') && Number(data.withdrawalTax)===10){
-      data.withdrawalTax='20.315';
-    }
-    // Previous default inflation was 2.0%; migrate that legacy default once to 2.5%.
-    if(migratedLegacyData && Object.prototype.hasOwnProperty.call(data,'inflation') && Number(data.inflation)===2){
-      data.inflation='2.5';
+    const migratedLegacyData=sourceKey!==STORAGE_KEY;
+    if(migratedLegacyData){
+      // v5以前は生活費・年金を年額で保存していたため、月額入力へ変換する。
+      const legacyToMonthly=[
+        ['expenseUnder60','expenseUnder60Monthly'],
+        ['expense60to64','expense60to64Monthly'],
+        ['expense65plus','expense65plusMonthly'],
+        ['annualPension','monthlyPension']
+      ];
+      for(const [oldKey,newKey] of legacyToMonthly){
+        if(Object.prototype.hasOwnProperty.call(data,oldKey) && !Object.prototype.hasOwnProperty.call(data,newKey)){
+          const oldAnnual=Number(data[oldKey]);
+          if(Number.isFinite(oldAnnual)) data[newKey]=String(oldAnnual/12);
+        }
+      }
+      // 旧バージョンの既定インフレ率2.5%を新しい既定値2.0%へ移行。
+      if(Object.prototype.hasOwnProperty.call(data,'inflation') && Number(data.inflation)===2.5){
+        data.inflation='2.0';
+      }
     }
     inputIds.forEach(id=>{if(Object.prototype.hasOwnProperty.call(data,id)) $(id).value=data[id];});
     cashTargetWasEdited=!!data.cashTargetWasEdited;
     if(migratedLegacyData) saveInputs();
   }
+  updateMonthlyAnnualDisplays();
 }
 function resetInputs(){
   if(!confirm('入力内容を初期値に戻しますか？保存済みの入力も上書きされます。')) return;
@@ -679,7 +715,7 @@ function resetInputs(){
     const el=$(id);
     if(id==='endAge')el.value='100';
     else if(id==='pensionStartAge')el.value='65';
-    else if(id==='inflation')el.value='2.5';
+    else if(id==='inflation')el.value='2.0';
     else if(id==='fundsExpectedReturn')el.value='5';
     else if(id==='fundsVolatility')el.value='18';
     else if(id==='stocksExpectedReturn')el.value='2';
@@ -697,7 +733,7 @@ function resetInputs(){
     else if(id==='shockYear1')el.value='-25';
     else if(id==='shockYear2')el.value='-15';
     else if(id==='shockYear3')el.value='5';
-    else if(['mutualFunds','stocks','cash','dividend','monthlyInvest','monthlyCash','accumulationYears','expenseUnder60','expense60to64','expense65plus','annualPension'].includes(id))el.value='0';
+    else if(['mutualFunds','stocks','cash','dividend','monthlyInvest','monthlyCash','accumulationYears','expenseUnder60Monthly','expense60to64Monthly','expense65plusMonthly','monthlyPension'].includes(id))el.value='0';
     else el.value='';
   });
   cashTargetWasEdited=false;
