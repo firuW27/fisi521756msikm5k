@@ -177,6 +177,21 @@
   .depletion-alert .alert-symbol{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#b91c1c;color:#fff;font-size:20px;font-weight:950}
   .depletion-alert strong{display:block;font-size:14px;font-weight:950;margin-bottom:3px}
   .depletion-alert p{margin:0;font-size:12px;line-height:1.6;color:#991b1b}
+  .fire-milestone-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+  .fire-milestone-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:13px}
+  .fire-milestone-heading h3{font-size:15px;margin:0}
+  .fire-milestone-heading p{font-size:11px;color:var(--muted);margin:4px 0 0;line-height:1.55;max-width:850px}
+  .fire-success-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+  .fire-success-item{min-width:0;padding:13px 11px;border:1px solid #dbe4ef;border-radius:14px;background:#f8fafc;display:flex;flex-direction:column;gap:5px}
+  .fire-success-item.primary{background:linear-gradient(145deg,#eff6ff,#fff);border:2px solid #93b4f7;box-shadow:0 3px 12px rgba(37,99,235,.08)}
+  .fire-success-age{font-size:12px;font-weight:850;color:#334155}
+  .fire-success-item.primary .fire-success-age{color:#1d4ed8}
+  .fire-success-value{font-size:clamp(20px,2vw,27px);font-weight:950;letter-spacing:-.04em;font-variant-numeric:tabular-nums;line-height:1.2;overflow-wrap:anywhere}
+  .fire-success-detail{font-size:10px;color:var(--muted);line-height:1.4}
+  .fire-success-item.unavailable{background:#f8fafc;border-style:dashed}
+  .fire-success-item.unavailable .fire-success-value{font-size:14px;color:#64748b;letter-spacing:0}
+  .fire-milestone-note{font-size:10px;color:var(--muted);margin:11px 0 0;line-height:1.5}
+  @media(max-width:1050px){.fire-success-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
   .mobile-only{display:none!important}
   .desktop-only{display:initial}
   .age-table-scroll table{min-width:850px}
@@ -217,6 +232,12 @@
     .metric .label{font-size:10px;line-height:1.35}
     .metric .value{font-size:clamp(18px,5vw,22px);overflow-wrap:anywhere}
     .metric .detail{font-size:9px;line-height:1.35}
+    .fire-milestone-card{padding:13px;border-radius:15px}
+    .fire-milestone-heading{display:block}
+    .fire-milestone-heading>.unit{display:inline-block;margin-top:7px}
+    .fire-success-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .fire-success-item{padding:12px 10px}
+    .fire-success-value{font-size:22px}
     .chart-card{padding:12px;border-radius:15px}
     .chart-title{display:grid;grid-template-columns:1fr;gap:8px}
     .chart-title h3{font-size:14px}
@@ -447,12 +468,20 @@
           </section>
           <div class="metric-grid">
             <div class="metric"><div class="label">FIRE開始年齢</div><div class="value" id="metricFireAge">—</div><div class="detail">現在年齢＋積立期間</div></div>
-            <div class="metric"><div class="label">終了年齢までの成功確率</div><div class="value" id="metricSuccess">—</div><div class="detail">選択モデルで一度も枯渇しない割合</div></div>
+            <div class="metric"><div class="label">設定終了年齢までの成功確率</div><div class="value" id="metricSuccess">—</div><div class="detail">選択モデルで終了年齢まで一度も枯渇しない割合</div></div>
             <div class="metric"><div class="label">枯渇年齢の中央値</div><div class="value" id="metricDepletion">—</div><div class="detail">枯渇した試行のみを対象</div></div>
             <div class="metric"><div class="label">FIRE開始時の総資産中央値</div><div class="value" id="metricFireAssets">—</div><div class="detail">リスク資産＋キャッシュ・クッション</div></div>
             <div class="metric"><div class="label">最低資産額の1%点</div><div class="value" id="metricMinOne">—</div><div class="detail">各試行の最低総資産額</div></div>
             <div class="metric"><div class="label">最大下落率の90%点</div><div class="value" id="metricMaxDD">—</div><div class="detail">運用指数のピークからの最大下落</div></div>
           </div>
+          <section class="fire-milestone-card" aria-labelledby="fireMilestoneTitle">
+            <div class="fire-milestone-heading">
+              <div><h3 id="fireMilestoneTitle">FIRE年齢別成功確率</h3><p>「XX歳FIRE」は、FIRE開始後、目標年齢まで一度も総資産が0円にならずに維持できた試行の割合です。表示中の市場モデルに応じて切り替わります。</p></div>
+              <span class="unit" id="fireMilestoneModel">選択モデル別</span>
+            </div>
+            <div class="fire-success-grid" id="fireSuccessGrid" aria-live="polite"></div>
+            <p class="fire-milestone-note">目標年齢がFIRE開始年齢より前の場合、またはシミュレーション終了年齢を超える場合は「対象外」と表示します。</p>
+          </section>
           <div id="depletionAlert" class="depletion-alert hidden" role="alert" aria-live="polite"></div>
           <div class="chart-card">
             <div class="chart-title"><div><h3>年齢別・総資産推移</h3><p>縦軸上限1億2,000万円・1,000万円刻み、横軸5歳刻み。現在年齢・FIRE開始年齢・年金開始年齢を縦線で表示します。PCはマウスオーバー、スマートフォンはグラフをタップして高い分位点から確認できます。</p></div><div class="chart-toolbar"><span class="unit">上限：1億2,000万円</span><button id="saveFanSvg" class="btn btn-light btn-small">SVG保存</button></div></div>
@@ -461,7 +490,7 @@
             <div class="legend"><span><i class="swatch" style="background:rgba(37,99,235,.06)"></i>1–99%</span><span><i class="swatch" style="background:rgba(37,99,235,.13)"></i>5–95%</span><span><i class="swatch" style="background:rgba(37,99,235,.25)"></i>25–75%</span><span><i class="swatch" style="height:3px;background:#2563eb"></i>中央値</span><span><i class="swatch" style="width:3px;height:13px;background:#64748b"></i>現在年齢</span><span><i class="swatch" style="width:3px;height:13px;background:#0f766e"></i>FIRE開始</span><span><i class="swatch" style="width:3px;height:13px;background:#d97706"></i>年金開始</span></div>
           </div>
           <div class="chart-card">
-            <div class="chart-title"><div><h3>年齢別・累積枯渇確率</h3><p>その年齢までに一度でも資産が枯渇した試行の割合。横軸は総資産推移と同じ5歳刻みで、現在・FIRE開始・年金開始の目安線も表示します。</p></div><div class="chart-toolbar"><span class="unit">単位：%</span><button id="saveDepletionSvg" class="btn btn-light btn-small">SVG保存</button></div></div>
+            <div class="chart-title"><div><h3>年齢別・累積枯渇確率</h3><p>その年齢までに一度でも資産が枯渇した試行の割合。FIRE年齢別成功確率は5つの節目を要約し、このグラフは全ての年齢でリスクがどう増えるかを確認するために残しています。横軸は総資産推移と同じ5歳刻みで、現在・FIRE開始・年金開始の目安線も表示します。</p></div><div class="chart-toolbar"><span class="unit">単位：%</span><button id="saveDepletionSvg" class="btn btn-light btn-small">SVG保存</button></div></div>
             <div class="chart-wrap vector-chart" id="depletionChart" role="img" aria-label="年齢別累積枯渇確率グラフ"></div>
           </div>
           <div class="chart-card">
@@ -1113,10 +1142,45 @@ function renderResults(r){
   }).join('');
   renderSelectedModel();
 }
+function countDepletionsOnOrBefore(sortedAges,targetAge){
+  // sortedAges contains the first age at which each failed trial reached zero.
+  // upper_bound counts failures with depletion age <= the requested milestone.
+  let low=0,high=sortedAges.length;
+  while(low<high){
+    const mid=(low+high)>>>1;
+    if(sortedAges[mid]<=targetAge+1e-9) low=mid+1;
+    else high=mid;
+  }
+  return low;
+}
+function fireMilestoneSuccess(m,r,targetAge){
+  const fireAge=r.p.currentAge+r.p.accumulationYears;
+  if(targetAge<r.p.currentAge) return {available:false,reason:'現在年齢より前'};
+  if(targetAge<fireAge) return {available:false,reason:`FIRE開始（${fireAge}歳）より前`};
+  if(targetAge>r.p.endAge) return {available:false,reason:`終了年齢${r.p.endAge}歳の範囲外`};
+  const depleted=countDepletionsOnOrBefore(m.sortedDepletion,targetAge);
+  const success=Math.max(0,Math.min(100,(r.p.trials-depleted)/r.p.trials*100));
+  return {available:true,success,depleted};
+}
+function renderFireMilestoneSuccess(m,r){
+  const targets=[100,90,80,75,70];
+  const fireAge=r.p.currentAge+r.p.accumulationYears;
+  $('fireMilestoneModel').textContent=`表示モデル：${m.model.shortLabel}`;
+  $('fireSuccessGrid').innerHTML=targets.map((age,index)=>{
+    const result=fireMilestoneSuccess(m,r,age);
+    if(!result.available){
+      return `<article class="fire-success-item unavailable${index===0?' primary':''}"><span class="fire-success-age">${age}歳FIRE</span><strong class="fire-success-value">対象外</strong><span class="fire-success-detail">${escapeHtml(result.reason)}</span></article>`;
+    }
+    const cls=result.success>=90?'good':result.success>=70?'caution':'bad';
+    const sub=age===r.p.endAge?`終了年齢まで・${r.p.trials.toLocaleString('ja-JP')}試行`:`${age}歳まで資産を維持・${r.p.trials.toLocaleString('ja-JP')}試行`;
+    return `<article class="fire-success-item${index===0?' primary':''}"><span class="fire-success-age">${age}歳FIRE</span><strong class="fire-success-value ${cls}">${fmt(result.success,1)}%</strong><span class="fire-success-detail">${sub}</span></article>`;
+  }).join('');
+}
 function renderSelectedModel(){
   syncScenarioPicker();
   if(!lastResult)return;
   const m=activeModelResult(),r=lastResult;
+  renderFireMilestoneSuccess(m,r);
   $('metricSuccess').textContent=fmt(m.success,1)+'%';
   $('metricSuccess').className='value '+(m.success>=90?'good':m.success>=70?'caution':'bad');
   const depletionAlert=$('depletionAlert');
@@ -1152,7 +1216,7 @@ function renderSelectedModel(){
     return `<tr><td>${age}歳</td>${amountCell(q.q1)}${amountCell(q.q5)}${amountCell(q.q10)}${amountCell(q.q25)}${amountCell(q.q50,true)}${amountCell(q.q75)}${amountCell(q.q90)}${amountCell(q.q95)}${amountCell(q.q99)}<td>${fmt(m.depletionPct[i],1)}%</td></tr>`;
   }).join('');
   const model=MODEL_DEFS.find(x=>x.key===m.model.key);
-  $('resultNotes').innerHTML=`<strong>選択モデル：</strong>${escapeHtml(model.label)}。${escapeHtml(model.description)}。成功確率はFIRE開始時点以降、終了年齢まで一度も総資産が0円にならなかった試行の割合です。FIRE前の積立期間中に0円であることは破綻扱いせず、FIRE開始時点で0円の場合はその時点で破綻と判定します。枯渇年齢中央値は枯渇した試行のみを対象にしています。<br><strong>資産別の前提：</strong>投資信託は期待リターン${fmt(r.p.fundsExpectedReturn,1)}%・標準偏差${fmt(r.p.fundsVolatility,1)}%、日本個別株は株価上昇率${fmt(r.p.stocksExpectedReturn,1)}%・標準偏差${fmt(r.p.stocksVolatility,1)}%。通常時相関${fmt(r.p.normalCorrelation,2)}、ストレス時相関${fmt(r.p.stressCorrelation,2)}です。毎月投資額は開始時点の保有比率で配分しています。<br><strong>下落判定：</strong>資産加重平均の単年リターンが${fmt(r.p.crashThreshold,1)}%未満、または市場指数が直近ピークから${fmt(r.p.drawdownThreshold,1)}%以下に下落した場合は現金優先です。<br><strong>ストレス時の補正：</strong>共通リターン補正${fmt(r.p.stressShock,1)}%pt、標準偏差倍率${fmt(r.p.stressVolMultiplier,1)}倍。<br><strong>配当金：</strong>初期入力額に個別株の残存保有割合を掛けて算出します。株価変動だけでは減額せず、生活費不足時・暴落時・キャッシュ・クッション補充時のリスク資産売却で個別株部分を売却した割合だけ翌年以降の配当金が減少します。個別株残高が0円になれば配当金も0円です。追加購入による増配は計上しません。<br><strong>年金開始：</strong>${r.p.pensionStartAge}歳。受給開始年齢以降、FIRE前は年金をキャッシュ・クッションへ加算し、FIRE後は生活費に充当します。年金額は名目固定で、インフレ増額しません。FIRE前の毎月現金貯蓄額に年金分を含めている場合は二重計上にご注意ください。グラフ内の縦線で受給開始年齢を示しています。FIRE直後ショックモデルの最初の3年間は、市場全体への指定ショックを両資産に適用します。<br><strong>最大下落率：</strong>各試行の資産加重運用指数（入出金の影響を除く）について、ピークからの最大下落率を集計しています。<br>${r.p.randomSeed?`乱数シード「${escapeHtml(r.p.randomSeed)}」をモデルごとに分けて使用しています。同じ条件・シードで再現できます。`:'乱数シードが空欄のため、再実行すると異なる結果になります。'} 計算時間：${(r.elapsed/1000).toFixed(2)}秒（4モデル合計）。`;
+  $('resultNotes').innerHTML=`<strong>選択モデル：</strong>${escapeHtml(model.label)}。${escapeHtml(model.description)}。FIRE年齢別成功確率は、FIRE開始時点から各目標年齢まで一度も総資産が0円にならなかった試行の割合です。100歳FIREは100歳到達時点までの維持確率を示します。設定終了年齢が目標年齢より短い場合、その目標は対象外です。終了年齢までの全期間成功確率は別途表示します。FIRE前の積立期間中に0円であることは破綻扱いせず、FIRE開始時点で0円の場合はその時点で破綻と判定します。枯渇年齢中央値は枯渇した試行のみを対象にしています。<br><strong>資産別の前提：</strong>投資信託は期待リターン${fmt(r.p.fundsExpectedReturn,1)}%・標準偏差${fmt(r.p.fundsVolatility,1)}%、日本個別株は株価上昇率${fmt(r.p.stocksExpectedReturn,1)}%・標準偏差${fmt(r.p.stocksVolatility,1)}%。通常時相関${fmt(r.p.normalCorrelation,2)}、ストレス時相関${fmt(r.p.stressCorrelation,2)}です。毎月投資額は開始時点の保有比率で配分しています。<br><strong>下落判定：</strong>資産加重平均の単年リターンが${fmt(r.p.crashThreshold,1)}%未満、または市場指数が直近ピークから${fmt(r.p.drawdownThreshold,1)}%以下に下落した場合は現金優先です。<br><strong>ストレス時の補正：</strong>共通リターン補正${fmt(r.p.stressShock,1)}%pt、標準偏差倍率${fmt(r.p.stressVolMultiplier,1)}倍。<br><strong>配当金：</strong>初期入力額に個別株の残存保有割合を掛けて算出します。株価変動だけでは減額せず、生活費不足時・暴落時・キャッシュ・クッション補充時のリスク資産売却で個別株部分を売却した割合だけ翌年以降の配当金が減少します。個別株残高が0円になれば配当金も0円です。追加購入による増配は計上しません。<br><strong>年金開始：</strong>${r.p.pensionStartAge}歳。受給開始年齢以降、FIRE前は年金をキャッシュ・クッションへ加算し、FIRE後は生活費に充当します。年金額は名目固定で、インフレ増額しません。FIRE前の毎月現金貯蓄額に年金分を含めている場合は二重計上にご注意ください。グラフ内の縦線で受給開始年齢を示しています。FIRE直後ショックモデルの最初の3年間は、市場全体への指定ショックを両資産に適用します。<br><strong>最大下落率：</strong>各試行の資産加重運用指数（入出金の影響を除く）について、ピークからの最大下落率を集計しています。<br>${r.p.randomSeed?`乱数シード「${escapeHtml(r.p.randomSeed)}」をモデルごとに分けて使用しています。同じ条件・シードで再現できます。`:'乱数シードが空欄のため、再実行すると異なる結果になります。'} 計算時間：${(r.elapsed/1000).toFixed(2)}秒（4モデル合計）。`;
   drawFanChart(r,m);drawDepletionChart(r,m);
 }
 
@@ -1435,7 +1499,7 @@ window.addEventListener('resize',()=>{if(lastResult){const m=activeModelResult()
 function downloadCSV(){
   if(!lastResult)return;
   const r=lastResult,m=activeModelResult();
-  const rows=[['表示モデル',m.model.label],[],['年齢','1パーセンタイル（万円）','5パーセンタイル（万円）','10パーセンタイル（万円）','25パーセンタイル（万円）','中央値（万円）','75パーセンタイル（万円）','90パーセンタイル（万円）','95パーセンタイル（万円）','99パーセンタイル（万円）','累積枯渇確率（%）']];
+  const rows=[['表示モデル',m.model.label],['FIRE年齢別成功確率'],...([100,90,80,75,70].map(age=>{const x=fireMilestoneSuccess(m,r,age);return [`${age}歳FIRE`,x.available?x.success+'%':`対象外：${x.reason}`];})),[],['年齢','1パーセンタイル（万円）','5パーセンタイル（万円）','10パーセンタイル（万円）','25パーセンタイル（万円）','中央値（万円）','75パーセンタイル（万円）','90パーセンタイル（万円）','95パーセンタイル（万円）','99パーセンタイル（万円）','累積枯渇確率（%）']];
   r.ages.forEach((age,i)=>{const q=m.quantiles[i];rows.push([age,q.q1,q.q5,q.q10,q.q25,q.q50,q.q75,q.q90,q.q95,q.q99,m.depletionPct[i]]);});
   const csv='\uFEFF'+rows.map(row=>row.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\r\n');
   const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`fire_simulation_${m.model.key}.csv`;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
