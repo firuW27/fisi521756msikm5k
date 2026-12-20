@@ -1,0 +1,1414 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10243a">
+<title>FIRE Asset Simulator | 資産寿命シミュレーター</title>
+<style>
+  :root{
+    --bg:#f3f6fb;--panel:#fff;--ink:#172437;--muted:#64748b;--line:#e3e9f1;
+    --navy:#10243a;--blue:#2563eb;--blue-soft:#eaf1ff;--teal:#0f766e;
+    --green:#16865c;--amber:#a85b08;--red:#b42318;--shadow:0 10px 30px rgba(16,36,58,.07);
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Meiryo,"Noto Sans JP",sans-serif;line-height:1.55}
+  button,input{font:inherit}
+  .hidden{display:none!important}
+  .auth-wrap{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 20% 10%,#234c72 0,#10243a 42%,#0b1726 100%)}
+  .auth-card{width:min(430px,100%);padding:34px;background:#fff;border-radius:24px;box-shadow:0 25px 80px rgba(0,0,0,.25)}
+  .auth-logo{width:58px;height:58px;border-radius:17px;background:var(--navy);display:grid;place-items:center;margin-bottom:12px;box-shadow:0 8px 20px rgba(16,36,58,.18)}
+  .asset-logo-svg{display:block;width:38px;height:38px}
+  .auth-card h1{font-size:23px;margin:8px 0 5px}
+  .auth-card p{color:var(--muted);font-size:13px;margin:0 0 22px}
+  .auth-error{color:var(--red);font-size:13px;min-height:20px;margin-top:7px}
+  .app-shell{max-width:1440px;margin:auto;padding:22px}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand-mark{width:46px;height:46px;border-radius:14px;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:23px}
+  .brand h1{font-size:clamp(20px,3vw,28px);margin:0;letter-spacing:-.03em}
+  .brand p{margin:1px 0 0;color:var(--muted);font-size:12px}
+  .top-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+  .main-col{min-width:0;display:grid;gap:16px}
+  .side-col{position:sticky;top:16px;display:grid;gap:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+  /* Input sections use distinct, low-saturation colors for quick visual grouping. */
+  .card#basicSection{--section-accent:#2563eb;--section-soft:#eff6ff;--section-border:#bfdbfe;background:linear-gradient(125deg,#eff6ff 0%,#fff 42%);border-color:var(--section-border);border-left:5px solid var(--section-accent)}
+  .card#accumulationSection{--section-accent:#0f766e;--section-soft:#ecfdf5;--section-border:#a7f3d0;background:linear-gradient(125deg,#ecfdf5 0%,#fff 42%);border-color:var(--section-border);border-left:5px solid var(--section-accent)}
+  .card#retirementSection{--section-accent:#7c3aed;--section-soft:#f5f3ff;--section-border:#ddd6fe;background:linear-gradient(125deg,#f5f3ff 0%,#fff 42%);border-color:var(--section-border);border-left:5px solid var(--section-accent)}
+  .card#simulationSection{--section-accent:#b45309;--section-soft:#fffbeb;--section-border:#fde68a;background:linear-gradient(125deg,#fffbeb 0%,#fff 42%);border-color:var(--section-border);border-left:5px solid var(--section-accent)}
+  .card#stressSection{--section-accent:#be123c;--section-soft:#fff1f2;--section-border:#fecdd3;background:linear-gradient(125deg,#fff1f2 0%,#fff 42%);border-color:var(--section-border);border-left:5px solid var(--section-accent)}
+  .card#basicSection .section-icon,.card#accumulationSection .section-icon,.card#retirementSection .section-icon,.card#simulationSection .section-icon,.card#stressSection .section-icon{background:var(--section-soft);color:var(--section-accent)}
+  .card#basicSection .field input:focus,.card#accumulationSection .field input:focus,.card#retirementSection .field input:focus,.card#simulationSection .field input:focus,.card#stressSection .field input:focus{border-color:var(--section-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--section-accent) 14%,transparent)}
+  .card h2{font-size:17px;margin:0 0 5px;display:flex;gap:9px;align-items:center}
+  .card .sub{font-size:12px;color:var(--muted);margin:0 0 17px}
+  .section-icon{width:29px;height:29px;border-radius:9px;display:inline-grid;place-items:center;background:var(--blue-soft);color:var(--blue);font-size:15px;flex:none}
+  .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+  .field{min-width:0}
+  .asset-return-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .asset-return-card{border:1px solid;border-radius:14px;padding:14px;min-width:0}
+  .asset-return-card h3,.correlation-card h3{margin:0 0 11px;font-size:13px;font-weight:800}
+  .asset-return-card.funds{background:#eff6ff;border-color:#bfdbfe}
+  .asset-return-card.funds h3{color:#1d4ed8}
+  .asset-return-card.stocks{background:#ecfdf5;border-color:#a7f3d0}
+  .asset-return-card.stocks h3{color:#0f766e}
+  .correlation-card{margin-top:12px;padding:14px;border:1px solid #ddd6fe;border-radius:14px;background:#f5f3ff}
+  .correlation-card h3{color:#6d28d9}
+  @media(max-width:680px){.asset-return-grid{grid-template-columns:1fr}}
+  .field label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:650;margin-bottom:6px;color:#334155}
+  .unit{font-weight:500;color:var(--muted);font-size:11px;white-space:nowrap}
+  .field input{width:100%;height:43px;border:1px solid #d5deea;border-radius:10px;background:#fff;padding:0 12px;color:var(--ink);outline:none;transition:.15s}
+  .field input:focus{border-color:#5b8df5;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+  .field input:disabled{background:#f1f5f9;color:#64748b}
+  .help{font-size:11px;color:var(--muted);margin-top:5px}
+  .divider{height:1px;background:var(--line);margin:18px 0}
+  .inline-info{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:12px;background:#f6f8fc;margin-top:14px}
+  .inline-info span{font-size:12px;color:var(--muted)}
+  .inline-info strong{font-size:17px;color:var(--blue);font-variant-numeric:tabular-nums}
+  .btn{border:0;border-radius:11px;padding:11px 15px;font-weight:700;cursor:pointer;transition:.15s;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+  .btn:disabled{opacity:.6;cursor:not-allowed}
+  .btn-primary{background:var(--blue);color:#fff}.btn-primary:hover{background:#1d4ed8}
+  .btn-dark{background:var(--navy);color:#fff}.btn-light{background:#eef2f7;color:#26364a}.btn-light:hover{background:#e2e8f0}
+  .btn-small{padding:8px 11px;font-size:12px}
+  .side-title{font-size:13px;font-weight:750;margin:0 0 8px}
+  .side-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+  .side-stat{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #edf1f6;font-size:12px}
+  .side-stat:last-child{border-bottom:0;padding-bottom:0}
+  .side-stat span{color:var(--muted)}.side-stat strong{font-variant-numeric:tabular-nums}
+  .callout{font-size:11px;color:#475569;background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:12px}
+  .warning{background:#fff8eb;border:1px solid #f4ddb5;color:#75420b}
+  .status{font-size:12px;color:var(--muted);min-height:18px}
+  .result-section{display:grid;gap:16px}
+  .result-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .result-head h2{margin:0;font-size:19px}
+  .result-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .metric-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .metric{background:#fff;border:1px solid var(--line);border-radius:15px;padding:15px;box-shadow:var(--shadow);min-width:0}
+  .metric .label{font-size:11px;color:var(--muted);font-weight:650}
+  .metric .value{font-size:clamp(20px,2.5vw,29px);font-weight:800;letter-spacing:-.04em;margin-top:5px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .metric .detail{font-size:10px;color:var(--muted);margin-top:3px}
+  .good{color:var(--green)}.caution{color:var(--amber)}.bad{color:var(--red)}
+  .chart-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow);min-width:0}
+  .chart-title{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:8px}
+  .chart-title h3{font-size:15px;margin:0}.chart-title p{font-size:11px;color:var(--muted);margin:3px 0 0}
+  .chart-wrap{position:relative;width:100%;height:350px;min-height:260px}
+  .vector-chart svg{display:block;width:100%;height:100%;overflow:visible;shape-rendering:geometricPrecision;text-rendering:geometricPrecision}
+  .chart-svg-bg{fill:#fff}
+  .chart-svg-grid{stroke:#e8edf4;stroke-width:1;vector-effect:non-scaling-stroke}
+  .chart-svg-axis{fill:#64748b;font-size:11px;font-family:system-ui,-apple-system,Meiryo,sans-serif}
+  .chart-svg-label{fill:#475569;font-size:11px;font-weight:650;font-family:system-ui,-apple-system,Meiryo,sans-serif}
+  .chart-svg-line{fill:none;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+  .chart-svg-point{stroke:#fff;stroke-width:1.5;vector-effect:non-scaling-stroke}
+  .chart-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .chart-toolbar select{max-width:100%;height:36px;border:1px solid #d5deea;border-radius:9px;padding:0 10px;background:#fff;color:var(--ink);font:inherit;font-size:12px}
+  .visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+  .model-picker{background:#fff;border:1px solid var(--line);border-radius:17px;padding:16px;box-shadow:var(--shadow)}
+  .model-picker-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+  .model-picker-heading h3{font-size:14px;margin:0;font-weight:800}
+  .model-picker-heading p{font-size:11px;color:var(--muted);margin:3px 0 0;max-width:700px}
+  .model-current{flex:none;padding:6px 10px;border-radius:999px;background:#fff1f2;color:#be123c;border:1px solid #fecdd3;font-size:10px;font-weight:800}
+  .model-option-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  .model-option{position:relative;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:6px;min-width:0;min-height:138px;padding:12px;border:1px solid #dbe3ee;border-radius:13px;background:#fff;color:var(--ink);cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .15s}
+  .model-option:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(15,23,42,.08)}
+  .model-option:focus-visible{outline:3px solid rgba(37,99,235,.25);outline-offset:2px}
+  .model-option[aria-pressed="true"]{border-width:2px;padding:11px;box-shadow:0 0 0 3px rgba(37,99,235,.08)}
+  .model-option-top{width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .model-number{font-size:10px;font-weight:900;letter-spacing:.08em;color:#64748b}
+  .model-tag{font-size:9px;font-weight:800;padding:3px 6px;border-radius:999px;background:#f1f5f9;color:#475569;white-space:nowrap}
+  .model-option strong{font-size:13px;line-height:1.35}
+  .model-description{font-size:10px;line-height:1.5;color:#64748b}
+  .model-normal{background:linear-gradient(145deg,#eff6ff 0%,#fff 78%);border-color:#bfdbfe}.model-normal[aria-pressed="true"]{border-color:#2563eb}.model-normal .model-number{color:#1d4ed8}
+  .model-student{background:linear-gradient(145deg,#f5f3ff 0%,#fff 78%);border-color:#ddd6fe}.model-student[aria-pressed="true"]{border-color:#7c3aed}.model-student .model-number{color:#6d28d9}
+  .model-regime{background:linear-gradient(145deg,#fffbeb 0%,#fff 78%);border-color:#fde68a}.model-regime[aria-pressed="true"]{border-color:#d97706}.model-regime .model-number{color:#b45309}
+  .model-shock{background:linear-gradient(145deg,#fff1f2 0%,#fff 78%);border-color:#fecdd3}.model-shock[aria-pressed="true"]{border-color:#e11d48}.model-shock .model-number{color:#be123c}
+  @media(max-width:900px){.model-option-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:520px){.model-picker-heading{flex-direction:column}.model-option-grid{grid-template-columns:1fr}.model-option{min-height:0}}
+  .tooltip{position:absolute;display:none;pointer-events:none;background:#10243a;color:#fff;padding:8px 10px;border-radius:9px;font-size:11px;white-space:nowrap;box-shadow:0 8px 20px rgba(0,0,0,.2);z-index:2}
+  .chart-tooltip{position:absolute;display:none;pointer-events:none;z-index:5;width:256px;max-width:calc(100% - 16px);padding:11px 12px;border-radius:12px;background:rgba(15,32,52,.97);color:#f8fafc;box-shadow:0 12px 28px rgba(15,23,42,.28);border:1px solid rgba(255,255,255,.14);font-size:11px;font-variant-numeric:tabular-nums}
+  .chart-tooltip-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-bottom:7px;margin-bottom:7px;border-bottom:1px solid rgba(255,255,255,.18);font-size:12px;font-weight:800}
+  .chart-tooltip-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px 12px}
+  .chart-tooltip-cell{display:flex;justify-content:space-between;gap:8px;white-space:nowrap}
+  .chart-tooltip-cell span{color:#cbd5e1}.chart-tooltip-cell strong{font-weight:750}
+  .chart-tooltip-cell.median{grid-column:1/-1;align-items:center;margin:2px 0;padding:9px 10px;border:1px solid rgba(147,197,253,.8);border-radius:9px;background:linear-gradient(100deg,#dbeafe,#eff6ff);color:#12345a;box-shadow:inset 4px 0 0 #2563eb}
+  .chart-tooltip-cell.median span{color:#1e40af;font-weight:900;font-size:12px}
+  .chart-tooltip-cell.median strong{color:#12345a;font-size:16px;font-weight:950;letter-spacing:-.02em}
+  .chart-tooltip-note{margin-top:7px;padding-top:6px;border-top:1px solid rgba(255,255,255,.15);color:#cbd5e1;font-size:10px}
+  .chart-hit-area{fill:transparent;cursor:crosshair;touch-action:pan-y}
+  .chart-hover-line{stroke:#0f172a;stroke-width:1.15;stroke-dasharray:4 4;pointer-events:none;vector-effect:non-scaling-stroke}
+  .chart-hover-dot{stroke:#fff;stroke-width:2;pointer-events:none;vector-effect:non-scaling-stroke}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:7px;font-size:11px;color:var(--muted)}
+  .legend span{display:inline-flex;align-items:center;gap:5px}.swatch{width:17px;height:8px;border-radius:3px;display:inline-block}
+  .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px}
+  .age-table-scroll{max-height:min(70vh,680px);min-height:280px;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+  .age-table-scroll thead th{position:sticky;top:0;z-index:4;background:#eaf1fb;box-shadow:0 1px 0 #d7e0ec}
+  table{border-collapse:collapse;width:100%;min-width:700px;font-size:12px;font-variant-numeric:tabular-nums}
+  th,td{padding:10px 12px;text-align:right;border-bottom:1px solid #edf1f6;white-space:nowrap}
+  th{background:#f7f9fc;color:#475569;font-weight:700;position:sticky;top:0}
+  th:first-child,td:first-child{text-align:left}
+  tbody tr:last-child td{border-bottom:0}
+  .empty-results{padding:32px;text-align:center;color:var(--muted);background:#fff;border:1px dashed #cbd5e1;border-radius:16px;font-size:13px}
+  .progress{height:7px;background:#e8edf5;border-radius:20px;overflow:hidden;margin-top:9px}.progress>div{height:100%;width:0;background:var(--blue);transition:width .15s}
+  .fineprint{font-size:10px;color:#718096;line-height:1.6}
+  .footer{text-align:center;color:#94a3b8;font-size:10px;padding:22px 0}
+  @media(max-width:1050px){.layout{grid-template-columns:1fr}.side-col{position:static;grid-template-columns:repeat(2,minmax(0,1fr))}.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:620px){.app-shell{padding:12px}.topbar{align-items:flex-start}.brand p{max-width:220px}.top-actions{justify-content:flex-end}.form-grid{grid-template-columns:1fr}.card{padding:16px}.side-col{grid-template-columns:1fr}.chart-wrap{height:380px;min-height:360px}.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.metric{padding:12px}.metric .value{font-size:22px}.chart-title{align-items:flex-start}.chart-svg-axis{font-size:10px}}
+  /* Amount risk colors: align the tooltip and age-detail table. */
+  .asset-value-mid{color:#2563eb!important;font-weight:800!important}
+  .asset-value-low{color:#dc2626!important;font-weight:800!important}
+  .chart-tooltip-cell.median strong.asset-value-mid{color:#1d4ed8!important}
+  .chart-tooltip-cell.median strong.asset-value-low{color:#dc2626!important}
+  .asset-zero-cell{background:#fff1f2!important;color:#991b1b!important;box-shadow:inset 0 0 0 1px #fecaca;font-weight:900!important}
+  .asset-zero-number{color:#991b1b!important;font-weight:950!important}
+  .asset-zero-neutral{color:#64748b!important;font-weight:800!important}
+  .depletion-badge{display:inline-flex;align-items:center;gap:3px;margin-right:5px;padding:2px 6px;border-radius:999px;background:#b91c1c;color:#fff!important;font-size:10px;font-weight:950;letter-spacing:.02em;white-space:nowrap}
+  .chart-tooltip-cell.median.depleted{border-color:#fca5a5;background:linear-gradient(100deg,#fee2e2,#fff1f2);box-shadow:inset 4px 0 0 #dc2626}
+  .depletion-alert{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border:2px solid #dc2626;border-radius:14px;background:linear-gradient(110deg,#fff1f2,#fff);color:#7f1d1d;box-shadow:0 6px 18px rgba(185,28,28,.10)}
+  .depletion-alert .alert-symbol{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#b91c1c;color:#fff;font-size:20px;font-weight:950}
+  .depletion-alert strong{display:block;font-size:14px;font-weight:950;margin-bottom:3px}
+  .depletion-alert p{margin:0;font-size:12px;line-height:1.6;color:#991b1b}
+  .mobile-only{display:none!important}
+  .desktop-only{display:initial}
+  .age-table-scroll table{min-width:850px}
+  .age-table-scroll th:first-child,.age-table-scroll td:first-child{position:sticky;left:0;z-index:2;background:#fff;box-shadow:1px 0 0 #e3e9f1}
+  .age-table-scroll th:first-child{z-index:6;background:#eaf1fb}
+  .mobile-chart-hint{display:none}
+  @media(max-width:620px){
+    html{scroll-padding-top:10px}
+    body{font-size:14px;-webkit-text-size-adjust:100%}
+    .app-shell{padding:10px max(10px,env(safe-area-inset-left)) calc(18px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-right))}
+    .topbar{display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:14px}
+    .brand{gap:10px;min-width:0}
+    .brand-mark{width:42px;height:42px;flex:none}
+    .brand h1{font-size:20px;line-height:1.2}
+    .brand p{max-width:none;font-size:11px;line-height:1.4}
+    .top-actions{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:8px}
+    .top-actions .btn{min-height:46px;font-size:13px}
+    .layout{display:flex;flex-direction:column;gap:14px}
+    .main-col{width:100%;gap:12px}
+    .side-col{display:grid;grid-template-columns:1fr;gap:10px;width:100%}
+    .card{padding:15px;border-radius:15px}
+    .card h2{font-size:16px;line-height:1.35}
+    .card .sub{font-size:11px;margin-bottom:13px}
+    .form-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+    .field label{font-size:13px;margin-bottom:6px}
+    .field input,.chart-toolbar select{height:48px;font-size:16px;padding:0 12px}
+    .help{font-size:11px;line-height:1.45}
+    .asset-return-grid{grid-template-columns:1fr}
+    .asset-return-card,.correlation-card{padding:13px}
+    .btn{min-height:46px;padding:11px 13px;touch-action:manipulation}
+    .btn-small{min-height:44px;padding:10px 12px;font-size:13px}
+    #runButton{width:100%;min-height:52px;font-size:15px}
+    .result-head{display:grid;grid-template-columns:1fr;gap:10px}
+    .result-actions{display:grid;grid-template-columns:1fr}
+    .result-actions .btn{width:100%;min-height:46px}
+    .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .metric{padding:11px;min-width:0}
+    .metric .label{font-size:10px;line-height:1.35}
+    .metric .value{font-size:clamp(18px,5vw,22px);overflow-wrap:anywhere}
+    .metric .detail{font-size:9px;line-height:1.35}
+    .chart-card{padding:12px;border-radius:15px}
+    .chart-title{display:grid;grid-template-columns:1fr;gap:8px}
+    .chart-title h3{font-size:14px}
+    .chart-title p{font-size:10px;line-height:1.5}
+    .chart-toolbar{justify-content:space-between}
+    .chart-toolbar .btn{min-height:42px}
+    .chart-wrap{height:330px;min-height:310px;max-height:380px;overflow:visible}
+    .chart-svg-axis{font-size:10px}
+    .legend{gap:8px 11px;font-size:10px;line-height:1.4}
+    .model-picker{padding:13px;border-radius:15px}
+    .model-picker-heading{display:grid;grid-template-columns:1fr;gap:8px}
+    .model-option-grid{grid-template-columns:1fr;gap:8px}
+    .model-option{min-height:0;padding:12px;text-align:left}
+    .model-option strong{font-size:13px}
+    .model-description{font-size:11px}
+    .mobile-only{display:block!important}
+    .desktop-only{display:none!important}
+    .mobile-chart-hint{display:block;margin:5px 0 8px;padding:8px 10px;border-radius:9px;background:#eff6ff;color:#1e40af;font-size:11px;line-height:1.45}
+    .chart-tooltip.mobile-pinned{left:8px!important;right:8px!important;top:auto!important;bottom:8px!important;width:auto!important;max-width:none!important;max-height:48%;overflow:auto;pointer-events:none;padding:9px 10px}
+    .chart-tooltip.mobile-pinned .chart-tooltip-grid{grid-template-columns:1fr 1fr;gap:4px 10px}
+    .chart-tooltip.mobile-pinned .chart-tooltip-cell{font-size:10px;gap:5px}
+    .chart-tooltip.mobile-pinned .chart-tooltip-cell.median{padding:7px 8px}
+    .chart-tooltip.mobile-pinned .chart-tooltip-cell.median strong{font-size:15px}
+    .table-wrap{max-width:100%;-webkit-overflow-scrolling:touch}
+    .age-table-scroll{max-height:58vh;min-height:260px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+    .age-table-scroll table{min-width:860px;font-size:11px}
+    .age-table-scroll th,.age-table-scroll td{padding:9px 10px}
+    .age-table-scroll th:first-child,.age-table-scroll td:first-child{min-width:58px}
+    .mobile-table-hint{display:block;margin:0 0 8px;padding:8px 10px;border-radius:9px;background:#f1f5f9;color:#475569;font-size:10px}
+    .callout{font-size:11px;line-height:1.5}
+    .footer{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+  }
+  @media(max-width:370px){
+    .app-shell{padding-left:8px;padding-right:8px}
+    .metric-grid{grid-template-columns:1fr 1fr;gap:6px}
+    .metric{padding:9px}
+    .metric .value{font-size:18px}
+    .chart-card{padding:10px}
+    .chart-wrap{height:310px;min-height:300px}
+  }
+</style>
+</head>
+<body>
+<div id="authScreen" class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-logo"><svg class="asset-logo-svg" viewBox="0 0 64 64" role="img" aria-label="コインと上昇グラフのロゴ" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="19.5" cy="43.5" r="13.5" fill="#F4C95D"/>
+          <circle cx="19.5" cy="43.5" r="8.7" fill="none" stroke="#10243A" stroke-width="2"/>
+          <path d="M19.5 37.5v12M16 39.5c1.5-2.2 7-2.2 8.5 0 1.5 2.4-1.1 4-4.3 4s-5.7 1.6-4.2 4c1.5 2.2 7 2.2 8.5 0" fill="none" stroke="#10243A" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M31 53V38h6v15M41 53V29h6v24M51 53V19h6v34" fill="#2CB8A5"/>
+          <path d="M30 31l9-8 8 2 10-14" fill="none" stroke="#F4C95D" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M49.5 11H57v7.5" fill="none" stroke="#F4C95D" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg></div>
+    <h1>FIRE Asset Simulator</h1>
+    <p>資産寿命・モンテカルロシミュレーター<br>利用するにはパスワードを入力してください。</p>
+    <div class="field">
+      <label for="passwordInput">パスワード</label>
+      <input id="passwordInput" type="password" autocomplete="current-password" placeholder="パスワードを入力">
+    </div>
+    <div id="authError" class="auth-error" aria-live="polite"></div>
+    <button id="loginButton" class="btn btn-primary" style="width:100%">アプリを開く</button>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark"><svg class="asset-logo-svg" viewBox="0 0 64 64" role="img" aria-label="コインと上昇グラフのロゴ" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="19.5" cy="43.5" r="13.5" fill="#F4C95D"/>
+          <circle cx="19.5" cy="43.5" r="8.7" fill="none" stroke="#10243A" stroke-width="2"/>
+          <path d="M19.5 37.5v12M16 39.5c1.5-2.2 7-2.2 8.5 0 1.5 2.4-1.1 4-4.3 4s-5.7 1.6-4.2 4c1.5 2.2 7 2.2 8.5 0" fill="none" stroke="#10243A" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M31 53V38h6v15M41 53V29h6v24M51 53V19h6v34" fill="#2CB8A5"/>
+          <path d="M30 31l9-8 8 2 10-14" fill="none" stroke="#F4C95D" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M49.5 11H57v7.5" fill="none" stroke="#F4C95D" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg></div>
+        <div><h1>FIRE Asset Simulator</h1><p>資産形成からFIRE後の資産寿命までを確率的にシミュレーション</p></div>
+      </div>
+      <div class="top-actions">
+        <button id="resetButton" class="btn btn-light btn-small">入力を初期化</button>
+        <button id="logoutButton" class="btn btn-dark btn-small">ロック</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <main class="main-col">
+        <section class="card" id="basicSection">
+          <h2><span class="section-icon">◈</span>1. 基本情報・現在資産</h2>
+          <p class="sub">金額はすべて「万円」で入力してください。投資信託と日本個別株は、それぞれ異なるリターン・標準偏差で計算します。</p>
+          <div class="form-grid">
+            <div class="field"><label for="currentAge">現在年齢 <span class="unit">歳</span></label><input id="currentAge" type="number" min="18" max="110" step="1" placeholder="例：40"></div>
+            <div class="field"><label for="endAge">終了年齢 <span class="unit">歳・初期値100</span></label><input id="endAge" type="number" min="19" max="120" step="1" value="100"></div>
+            <div class="field"><label for="mutualFunds">投資信託評価額 <span class="unit">万円</span></label><input id="mutualFunds" type="number" min="0" step="0.1" value="0"></div>
+            <div class="field"><label for="stocks">個別株評価額 <span class="unit">万円</span></label><input id="stocks" type="number" min="0" step="0.1" value="0"></div>
+            <div class="field"><label for="cash">現金・預金（キャッシュ・クッション） <span class="unit">万円</span></label><input id="cash" type="number" min="0" step="0.1" value="0"></div>
+            <div class="field"><label for="dividend">初期年間税引後配当金 <span class="unit">万円／年</span></label><input id="dividend" type="number" min="0" step="0.1" value="0"><div class="help">初期の年間配当金。個別株の売却割合に応じて減少します。再投資せず、現金収入として扱います。</div></div>
+          </div>
+          <div class="inline-info"><span>現在のリスク資産合計（投資信託＋個別株）</span><strong id="riskTotalDisplay">0.0 万円</strong></div>
+        </section>
+
+        <section class="card" id="accumulationSection">
+          <h2><span class="section-icon">↗</span>2. FIRE前の資産形成</h2>
+          <p class="sub">積立期間中は年初にリターンを適用し、年末に投資・貯蓄・配当金を加算します。</p>
+          <div class="form-grid">
+            <div class="field"><label for="monthlyInvest">毎月の投資額 <span class="unit">万円／月</span></label><input id="monthlyInvest" type="number" min="0" step="0.1" value="0"></div>
+            <div class="field"><label for="monthlyCash">毎月の現金貯蓄額 <span class="unit">万円／月</span></label><input id="monthlyCash" type="number" min="0" step="0.1" value="0"></div>
+            <div class="field"><label for="accumulationYears">積立期間 <span class="unit">年</span></label><input id="accumulationYears" type="number" min="0" max="80" step="1" value="0"></div>
+            <div class="field"><label>FIRE開始年齢</label><input id="fireAgeDisplay" type="text" value="現在年齢を入力すると表示" disabled></div>
+          </div>
+        </section>
+
+        <section class="card" id="retirementSection">
+          <h2><span class="section-icon">⌂</span>3. FIRE後の生活設計</h2>
+          <p class="sub">生活費はFIRE開始時点を基準にインフレ調整します。年金は受給開始年齢以降、FIRE前は現金に積み立て、FIRE後は生活費に充当します（名目固定額）。配当金は個別株の売却割合に応じて減少します。</p>
+          <div class="form-grid">
+            <div class="field"><label for="expenseUnder60">年間生活費（60歳未満） <span class="unit">万円／年</span></label><input id="expenseUnder60" type="number" min="0" step="0.1" value="0"></div>
+            <div class="field"><label for="expense60to64">年間生活費（60〜64歳） <span class="unit">万円／年</span></label><input id="expense60to64" type="number" min="0" step="0.1" value="0"></div>
+            <div class="field"><label for="expense65plus">年間生活費（65歳以上） <span class="unit">万円／年</span></label><input id="expense65plus" type="number" min="0" step="0.1" value="0"></div>
+            <div class="field"><label for="cashTarget">キャッシュ・クッション目標額 <span class="unit">万円</span></label><input id="cashTarget" type="number" min="0" step="0.1" value=""><div class="help">初期値は現在のキャッシュ・クッション残高です。必要に応じて変更してください。</div></div>
+            <div class="field"><label for="pensionStartAge">年金受給開始年齢 <span class="unit">歳</span></label><input id="pensionStartAge" type="number" min="40" max="100" step="1" value="65"></div>
+            <div class="field"><label for="annualPension">年間税引後年金額 <span class="unit">万円／年</span></label><input id="annualPension" type="number" min="0" step="0.1" value="0"><div class="help">受給開始年齢以降、FIRE前はキャッシュ・クッションへ加算し、FIRE後は生活費に充当します。名目固定額で、インフレによる増額はありません。毎月の現金貯蓄額に年金分を含めている場合は二重計上にご注意ください。</div></div>
+            <div class="field"><label for="inflation">インフレ率 <span class="unit">%／年・初期値2.5%</span></label><input id="inflation" type="number" min="-10" max="30" step="0.1" value="2.5"></div>
+          </div>
+        </section>
+
+        <section class="card" id="simulationSection">
+          <h2><span class="section-icon">⌁</span>4. シミュレーション設定</h2>
+          <p class="sub">投資信託と日本個別株は別々の期待リターン・標準偏差で変動します。両者の相関も考慮し、現金には利息を付与しません。</p>
+          <div class="asset-return-grid">
+            <div class="asset-return-card funds">
+              <h3>投資信託（S&amp;P500 50%＋オルカン50%）</h3>
+              <div class="form-grid">
+                <div class="field"><label for="fundsExpectedReturn">期待年間リターン <span class="unit">%・初期値5%</span></label><input id="fundsExpectedReturn" type="number" min="-100" max="100" step="0.1" value="5"></div>
+                <div class="field"><label for="fundsVolatility">年間標準偏差 <span class="unit">%・初期値18%</span></label><input id="fundsVolatility" type="number" min="0" max="150" step="0.1" value="18"></div>
+              </div>
+              <p class="help">ファンド内部の配当再投資を含むトータルリターン。円建て・為替ヘッジなしを想定します。</p>
+            </div>
+            <div class="asset-return-card stocks">
+              <h3>個別株（日本株）</h3>
+              <div class="form-grid">
+                <div class="field"><label for="stocksExpectedReturn">期待株価上昇率 <span class="unit">%・初期値2%</span></label><input id="stocksExpectedReturn" type="number" min="-100" max="100" step="0.1" value="2"></div>
+                <div class="field"><label for="stocksVolatility">年間標準偏差 <span class="unit">%・初期値25%</span></label><input id="stocksVolatility" type="number" min="0" max="150" step="0.1" value="25"></div>
+              </div>
+              <p class="help">配当金を除いた株価上昇率です。税引後配当金は従来どおり現金収入として別計算します。</p>
+            </div>
+          </div>
+          <div class="correlation-card">
+            <h3>投資信託と個別株の連動性（相関係数）</h3>
+            <div class="form-grid">
+              <div class="field"><label for="normalCorrelation">通常時の相関係数 <span class="unit">初期値0.75</span></label><input id="normalCorrelation" type="number" min="-1" max="1" step="0.05" value="0.75"><div class="help">通常モデル・t分布モデル・通常局面で使用します。</div></div>
+              <div class="field"><label for="stressCorrelation">ストレス時の相関係数 <span class="unit">初期値0.90</span></label><input id="stressCorrelation" type="number" min="-1" max="1" step="0.05" value="0.90"><div class="help">レジームモデルのストレス局面で使用します。</div></div>
+            </div>
+          </div>
+          <div class="form-grid" style="margin-top:14px">
+            <div class="field"><label for="trials">試行回数 <span class="unit">回・初期値10,000</span></label><input id="trials" type="number" min="100" max="100000" step="100" value="10000"></div>
+            <div class="field"><label for="withdrawalTax">売却時実効税率 <span class="unit">%・初期値20.315%</span></label><input id="withdrawalTax" type="number" min="0" max="99" step="0.001" value="20.315"></div>
+            <div class="field"><label for="crashThreshold">単年リターンの暴落判定 <span class="unit">%・暫定初期値−10%</span></label><input id="crashThreshold" type="number" min="-100" max="100" step="0.1" value="-10"><div class="help">各資産の加重平均リターンがこの値を下回る年は現金を優先します。</div></div>
+            <div class="field"><label for="randomSeed">乱数シード <span class="unit">任意・空欄なら毎回ランダム</span></label><input id="randomSeed" type="text" maxlength="40" placeholder="例：FIRE2026"><div class="help">同じ入力とシードなら同じ結果を再現できます。</div></div>
+          </div>
+          <div class="callout" style="margin-top:15px">実行時に4モデルを同じ入力条件で比較します。各モデルで投資信託と個別株のリターンを別々に生成し、相関係数で連動性を反映します。毎月の投資額は、現在の投資信託・個別株の保有比率で配分します（両方0の場合は投資信託へ100%）。すべてのリターンは−100%を下限とします。</div>
+        </section>
+
+        <section class="card" id="stressSection">
+          <h2><span class="section-icon">⌁</span>5. 暴落・長期低迷ストレス設定</h2>
+          <p class="sub">通常モデルに加えて、重い裾を持つ分布、相場局面の持続、FIRE開始直後の連続下落を同じ入力条件で比較します。</p>
+          <div class="form-grid">
+            <div class="field"><label for="drawdownThreshold">直近ピークからの下落判定 <span class="unit">%・初期値−20%</span></label><input id="drawdownThreshold" type="number" min="-100" max="0" step="0.5" value="-20"><div class="help">市場指数が過去最高値からこの率以上下落している間は現金優先にします。</div></div>
+            <div class="field"><label for="stressEntry">ストレス局面への移行確率 <span class="unit">%／年・初期値6%</span></label><input id="stressEntry" type="number" min="0" max="100" step="0.5" value="6"></div>
+            <div class="field"><label for="stressExit">ストレス局面からの回復確率 <span class="unit">%／年・初期値35%</span></label><input id="stressExit" type="number" min="0.1" max="100" step="0.5" value="35"><div class="help">ストレス局面の平均継続期間は、おおむね 1 ÷ 回復確率（年）です。</div></div>
+            <div class="field"><label for="stressShock">ストレス局面の共通リターン補正 <span class="unit">%pt／年・初期値−15%</span></label><input id="stressShock" type="number" min="-100" max="100" step="0.5" value="-15"><div class="help">各資産の通常の期待リターンに加算する共通ショックです。</div></div>
+            <div class="field"><label for="stressVolMultiplier">ストレス時の標準偏差倍率 <span class="unit">倍・初期値2.0倍</span></label><input id="stressVolMultiplier" type="number" min="0" max="5" step="0.1" value="2"><div class="help">資産ごとの標準偏差に掛け合わせます。</div></div>
+            <div class="field"><label for="shockYear1">FIRE後1年目の強制リターン <span class="unit">%・初期値−25%</span></label><input id="shockYear1" type="number" min="-100" max="300" step="0.5" value="-25"></div>
+            <div class="field"><label for="shockYear2">FIRE後2年目の強制リターン <span class="unit">%・初期値−15%</span></label><input id="shockYear2" type="number" min="-100" max="300" step="0.5" value="-15"></div>
+            <div class="field"><label for="shockYear3">FIRE後3年目の強制リターン <span class="unit">%・初期値＋5%</span></label><input id="shockYear3" type="number" min="-100" max="300" step="0.5" value="5"></div>
+          </div>
+          <div class="callout warning" style="margin-top:15px">ストレス条件は将来予測ではなく、耐久性を調べるための仮定です。レジームモデルでは、通常局面の平均リターンを調整し、長期平均（算術平均）が入力した期待リターンに概ね一致するようにします。一方、局面の切替により実現ボラティリティと連続下落リスクは通常モデルより大きくなります。</div>
+        </section>
+
+        <section class="card">
+          <div class="result-head">
+            <div><h2>6. シミュレーション実行</h2><p class="sub" style="margin:5px 0 0">入力内容を確認してから実行してください。計算はこのブラウザ内で行います。</p></div>
+            <button id="runButton" class="btn btn-primary">▶ シミュレーションを実行</button>
+          </div>
+          <div id="runStatus" class="status" aria-live="polite" style="margin-top:12px">入力条件を設定すると、ここに計算状況が表示されます。</div>
+          <div class="progress"><div id="progressBar"></div></div>
+          <div id="validationErrors" class="callout warning hidden" style="margin-top:12px"></div>
+        </section>
+
+        <section id="results" class="result-section hidden">
+          <div class="result-head">
+            <div><h2>シミュレーション結果</h2><p class="sub" id="resultSummary" style="margin:4px 0 0"></p></div>
+            <div class="result-actions"><button id="exportButton" class="btn btn-light btn-small">CSVをダウンロード</button></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title"><div><h3>4モデルの比較</h3><p>同じ資産・生活費条件で市場変動モデルを比較します。</p></div></div>
+            <div class="table-wrap"><table style="min-width:780px"><thead><tr><th>モデル</th><th>成功確率</th><th>枯渇年齢中央値</th><th>最低資産5%点</th><th>最低資産1%点</th><th>最大下落率90%点</th></tr></thead><tbody id="modelCompareTable"></tbody></table></div>
+          </div>
+          <section class="model-picker" aria-label="詳細グラフに表示するモデル">
+            <div class="model-picker-heading">
+              <div><h3>詳細グラフに表示するモデル</h3><p>カードを選ぶと、そのモデルの指標・資産推移グラフ・枯渇確率・最低資産額に切り替わります。</p></div>
+              <div class="model-current" id="scenarioCurrentLabel">現在表示中：通常モデル</div>
+            </div>
+            <div class="model-option-grid" id="scenarioOptions">
+              <button type="button" class="model-option model-normal" data-model="normal" aria-pressed="true">
+                <span class="model-option-top"><span class="model-number">01</span><span class="model-tag">基準比較</span></span>
+                <strong>通常モデル</strong><span class="model-description">資産別の平均・標準偏差と相関を反映した正規分布。</span>
+              </button>
+              <button type="button" class="model-option model-student" data-model="student" aria-pressed="false">
+                <span class="model-option-top"><span class="model-number">02</span><span class="model-tag">急落リスク</span></span>
+                <strong>重い裾モデル</strong><span class="model-description">Student-t分布で、通常より極端な上下変動を発生させます。</span>
+              </button>
+              <button type="button" class="model-option model-regime" data-model="regime" aria-pressed="false">
+                <span class="model-option-top"><span class="model-number">03</span><span class="model-tag">長期低迷</span></span>
+                <strong>レジーム転換モデル</strong><span class="model-description">通常局面とストレス局面が切り替わり、下落や高ボラティリティが続きます。</span>
+              </button>
+              <button type="button" class="model-option model-shock" data-model="fireShock" aria-pressed="false">
+                <span class="model-option-top"><span class="model-number">04</span><span class="model-tag">厳しい想定</span></span>
+                <strong>FIRE直後ショック</strong><span class="model-description">FIRE後3年間に指定下落を発生させ、その後も長期低迷モデルを適用します。</span>
+              </button>
+            </div>
+            <select id="scenarioSelect" class="visually-hidden" aria-hidden="true" tabindex="-1">
+              <option value="normal" selected>通常：資産別・相関正規分布</option>
+              <option value="student">重い裾：相関t分布（自由度5）</option>
+              <option value="regime">長期低迷：レジーム転換</option>
+              <option value="fireShock">FIRE直後ショック＋長期低迷</option>
+            </select>
+          </section>
+          <div class="metric-grid">
+            <div class="metric"><div class="label">FIRE開始年齢</div><div class="value" id="metricFireAge">—</div><div class="detail">現在年齢＋積立期間</div></div>
+            <div class="metric"><div class="label">終了年齢までの成功確率</div><div class="value" id="metricSuccess">—</div><div class="detail">選択モデルで一度も枯渇しない割合</div></div>
+            <div class="metric"><div class="label">枯渇年齢の中央値</div><div class="value" id="metricDepletion">—</div><div class="detail">枯渇した試行のみを対象</div></div>
+            <div class="metric"><div class="label">FIRE開始時の総資産中央値</div><div class="value" id="metricFireAssets">—</div><div class="detail">リスク資産＋キャッシュ・クッション</div></div>
+            <div class="metric"><div class="label">最低資産額の1%点</div><div class="value" id="metricMinOne">—</div><div class="detail">各試行の最低総資産額</div></div>
+            <div class="metric"><div class="label">最大下落率の90%点</div><div class="value" id="metricMaxDD">—</div><div class="detail">運用指数のピークからの最大下落</div></div>
+          </div>
+          <div id="depletionAlert" class="depletion-alert hidden" role="alert" aria-live="polite"></div>
+          <div class="chart-card">
+            <div class="chart-title"><div><h3>年齢別・総資産推移</h3><p>縦軸上限1億2,000万円・1,000万円刻み、横軸5歳刻み。現在年齢・FIRE開始年齢・年金開始年齢を縦線で表示します。PCはマウスオーバー、スマートフォンはグラフをタップして高い分位点から確認できます。</p></div><div class="chart-toolbar"><span class="unit">上限：1億2,000万円</span><button id="saveFanSvg" class="btn btn-light btn-small">SVG保存</button></div></div>
+            <p class="mobile-chart-hint">グラフをタップすると、その年齢の資産分布を表示します。別の年齢をタップすると切り替わります。</p>
+            <div class="chart-wrap vector-chart" id="fanChart" role="img" aria-label="年齢別総資産推移ファングラフ"></div>
+            <div class="legend"><span><i class="swatch" style="background:rgba(37,99,235,.06)"></i>1–99%</span><span><i class="swatch" style="background:rgba(37,99,235,.13)"></i>5–95%</span><span><i class="swatch" style="background:rgba(37,99,235,.25)"></i>25–75%</span><span><i class="swatch" style="height:3px;background:#2563eb"></i>中央値</span><span><i class="swatch" style="width:3px;height:13px;background:#64748b"></i>現在年齢</span><span><i class="swatch" style="width:3px;height:13px;background:#0f766e"></i>FIRE開始</span><span><i class="swatch" style="width:3px;height:13px;background:#d97706"></i>年金開始</span></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title"><div><h3>年齢別・累積枯渇確率</h3><p>その年齢までに一度でも資産が枯渇した試行の割合。横軸は総資産推移と同じ5歳刻みで、現在・FIRE開始・年金開始の目安線も表示します。</p></div><div class="chart-toolbar"><span class="unit">単位：%</span><button id="saveDepletionSvg" class="btn btn-light btn-small">SVG保存</button></div></div>
+            <div class="chart-wrap vector-chart" id="depletionChart" role="img" aria-label="年齢別累積枯渇確率グラフ"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title"><div><h3>シミュレーション期間中の最低総資産額</h3><p>各試行の全期間における最低総資産額を、最高値から最低値の順に表示します。金額は億円・万円表記です。FIRE前の積立期間中に0円でも、それだけでは破綻とは判定しません。実際の破綻はFIRE開始時点以降の0円到達で判定します。</p></div><span class="unit">単位：億円・万円</span></div>
+            <div class="table-wrap"><table style="min-width:0"><thead><tr><th>統計量</th><th>各試行の最低総資産額（億円・万円）</th></tr></thead><tbody id="minimumTable"></tbody></table></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title"><div><h3>年齢別シミュレーション詳細</h3><p>資産推移の分位点と累積枯渇確率を一覧で確認できます。表内をスクロールしても列見出しは固定されます。</p></div></div>
+            <p class="mobile-table-hint mobile-only">表は左右にスワイプできます。年齢列と見出しは固定されています。</p>
+            <div class="table-wrap age-table-scroll" tabindex="0" aria-label="年齢別シミュレーション詳細。表の見出しと年齢列を固定したままスクロールできます。"><table><thead><tr><th>年齢</th><th>1%点</th><th>5%点</th><th>10%点</th><th>25%点</th><th>中央値</th><th>75%点</th><th>90%点</th><th>95%点</th><th>99%点</th><th>累積枯渇確率</th></tr></thead><tbody id="ageTable"></tbody></table></div>
+          </div>
+          <div class="callout" id="resultNotes"></div>
+        </section>
+      </main>
+
+      <aside class="side-col">
+        <div class="side-card">
+          <p class="side-title">入力状況</p>
+          <div class="side-stat"><span>現在年齢</span><strong id="sideCurrentAge">未入力</strong></div>
+          <div class="side-stat"><span>FIRE開始年齢</span><strong id="sideFireAge">—</strong></div>
+          <div class="side-stat"><span>現在のリスク資産</span><strong id="sideRisk">0.0万円</strong></div>
+          <div class="side-stat"><span>現在の総資産</span><strong id="sideTotal">0.0万円</strong></div>
+          <div class="side-stat"><span>シミュレーション期間</span><strong id="sideYears">—</strong></div>
+        </div>
+        <div class="side-card">
+          <p class="side-title">取り崩しルール</p>
+          <div class="callout warning"><strong>暴落・ストレス中</strong><br>年間リターンが単年閾値を下回る、または市場指数が直近ピークから設定率以上下落している場合は、現金を優先して使用します。</div>
+          <div class="callout" style="margin-top:8px"><strong>通常時</strong><br>リスク資産を優先して売却し、余裕があればキャッシュ・クッションを目標額まで補充します。</div>
+        </div>
+        <div class="side-card">
+          <p class="side-title">モデル上の注意</p>
+          <div class="fineprint">・税率は売却金額全体に適用する簡易方式です。<br>・配当金は初期入力額を基準とし、個別株の売却割合に応じて比例減額します。株価変動のみでは減額せず、個別株残高がゼロになれば配当金も0円になります。追加購入による増配はモデル化していません。<br>・年金も名目固定額です。<br>・キャッシュ・クッション目標額は名目固定額で、インフレ連動しません。<br>・現金利息、社会保険料、医療・介護費の個別増加、手数料はモデル化していません。投資信託と個別株の相関は入力した係数で反映します。<br>・ストレスモデルの移行確率や下落シナリオは、実績頻度の推定ではなく変更可能な仮定です。<br>・HTML内のパスワードはソースコードから確認できます。</div>
+        </div>
+        <div class="side-card">
+          <p class="side-title">データ保存</p>
+          <div class="fineprint">入力条件はこのブラウザのLocalStorageに自動保存されます。別のブラウザや端末とは同期されません。ブラウザのデータを削除すると保存内容も消える場合があります。</div>
+          <div id="saveStatus" class="status" style="margin-top:8px">保存準備完了</div>
+        </div>
+      </aside>
+    </div>
+    <div class="footer">FIRE Asset Simulator · ローカル実行用ツール · シミュレーション結果は将来の運用成果を保証するものではありません</div>
+  </div>
+</div>
+
+<script>
+'use strict';
+// ============================================================
+// 設定：簡易ロック用パスワード。必要に応じてこの値を変更してください。
+// ※HTML/JavaScriptに記載されるため、本格的なセキュリティ機能ではありません。
+// ============================================================
+const APP_PASSWORD = 'fire2026';
+const STORAGE_KEY = 'fireAssetSimulator.inputs.v5';
+const LEGACY_STORAGE_KEYS = ['fireAssetSimulator.inputs.v4','fireAssetSimulator.inputs.v3','fireAssetSimulator.inputs.v2','fireAssetSimulator.inputs.v1'];
+const AUTH_KEY = 'fireAssetSimulator.auth.v1';
+
+const inputIds = [
+  'currentAge','endAge','mutualFunds','stocks','cash','dividend',
+  'monthlyInvest','monthlyCash','accumulationYears',
+  'expenseUnder60','expense60to64','expense65plus','cashTarget',
+  'pensionStartAge','annualPension','inflation','fundsExpectedReturn','fundsVolatility',
+  'stocksExpectedReturn','stocksVolatility','normalCorrelation','stressCorrelation',
+  'trials','withdrawalTax','crashThreshold','drawdownThreshold',
+  'stressEntry','stressExit','stressShock','stressVolMultiplier','shockYear1','shockYear2','shockYear3','randomSeed'
+];
+const $ = id => document.getElementById(id);
+let lastResult = null;
+let saveTimer = null;
+let cashTargetWasEdited = false;
+
+function showApp(){
+  $('authScreen').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  loadInputs();
+  refreshDerived();
+}
+function tryLogin(){
+  const pass = $('passwordInput').value;
+  if(pass === APP_PASSWORD){
+    try{localStorage.setItem(AUTH_KEY,'1');}catch(e){}
+    $('authError').textContent='';
+    showApp();
+  }else{
+    $('authError').textContent='パスワードが一致しません。';
+    $('passwordInput').focus();
+  }
+}
+$('loginButton').addEventListener('click',tryLogin);
+$('passwordInput').addEventListener('keydown',e=>{if(e.key==='Enter')tryLogin();});
+$('logoutButton').addEventListener('click',()=>{
+  try{localStorage.removeItem(AUTH_KEY);}catch(e){}
+  $('app').classList.add('hidden');$('authScreen').classList.remove('hidden');$('passwordInput').value='';$('passwordInput').focus();
+});
+
+function numberValue(id, fallback=0){
+  const el=$(id); if(!el) return fallback;
+  const v=el.value.trim(); if(v==='') return fallback;
+  const n=Number(v); return Number.isFinite(n)?n:fallback;
+}
+function fmt(n, digits=1){
+  if(!Number.isFinite(n)) return '—';
+  return n.toLocaleString('ja-JP',{minimumFractionDigits:digits,maximumFractionDigits:digits});
+}
+// Monetary outputs are calculated internally in 万円, but displayed using 億円 when appropriate.
+// Examples: 9,800 -> 9,800万円 / 10,000 -> 1億円 / 14,532 -> 1億4,532万円.
+function formatMoneyMan(value){
+  if(!Number.isFinite(value)) return '—';
+  const rounded=Math.round(value);
+  const sign=rounded<0?'-':'';
+  const abs=Math.abs(rounded);
+  const oku=Math.floor(abs/10000);
+  const rest=abs%10000;
+  if(oku===0) return sign+rest.toLocaleString('ja-JP')+'万円';
+  return sign+oku.toLocaleString('ja-JP')+'億'+(rest>0?rest.toLocaleString('ja-JP')+'万円':'円');
+}
+function getCashTarget(){
+  const raw=$('cashTarget').value.trim();
+  return raw===''?numberValue('cash'):numberValue('cashTarget');
+}
+function refreshDerived(){
+  const risk=numberValue('mutualFunds')+numberValue('stocks');
+  const cash=numberValue('cash');
+  $('riskTotalDisplay').textContent=formatMoneyMan(risk);
+  $('sideRisk').textContent=formatMoneyMan(risk);
+  $('sideTotal').textContent=formatMoneyMan(risk+cash);
+  const ageRaw=$('currentAge').value.trim();
+  if(ageRaw===''){
+    $('fireAgeDisplay').value='現在年齢を入力すると表示';
+    $('sideCurrentAge').textContent='未入力';$('sideFireAge').textContent='—';$('sideYears').textContent='—';
+  }else{
+    const fire=numberValue('currentAge')+numberValue('accumulationYears');
+    $('fireAgeDisplay').value=fmt(fire,0)+' 歳';
+    $('sideCurrentAge').textContent=fmt(numberValue('currentAge'),0)+'歳';
+    $('sideFireAge').textContent=fmt(fire,0)+'歳';
+    $('sideYears').textContent=fmt(numberValue('endAge')-numberValue('currentAge'),0)+'年';
+  }
+  if(!cashTargetWasEdited && $('cashTarget').value.trim()==='') $('cashTarget').placeholder='未入力なら現在のキャッシュ・クッション残高 '+formatMoneyMan(cash);
+}
+function getInputs(){
+  return {
+    currentAge:numberValue('currentAge',NaN),endAge:numberValue('endAge',100),
+    mutualFunds:numberValue('mutualFunds'),stocks:numberValue('stocks'),cash:numberValue('cash'),dividend:numberValue('dividend'),
+    monthlyInvest:numberValue('monthlyInvest'),monthlyCash:numberValue('monthlyCash'),accumulationYears:numberValue('accumulationYears'),
+    expenseUnder60:numberValue('expenseUnder60'),expense60to64:numberValue('expense60to64'),expense65plus:numberValue('expense65plus'),cashTarget:getCashTarget(),
+    pensionStartAge:numberValue('pensionStartAge',65),annualPension:numberValue('annualPension'),inflation:numberValue('inflation',2.5),
+    fundsExpectedReturn:numberValue('fundsExpectedReturn',5),fundsVolatility:numberValue('fundsVolatility',18),
+    stocksExpectedReturn:numberValue('stocksExpectedReturn',2),stocksVolatility:numberValue('stocksVolatility',25),
+    normalCorrelation:numberValue('normalCorrelation',0.75),stressCorrelation:numberValue('stressCorrelation',0.90),
+    trials:numberValue('trials',10000),withdrawalTax:numberValue('withdrawalTax',20.315),
+    crashThreshold:numberValue('crashThreshold',-10),drawdownThreshold:numberValue('drawdownThreshold',-20),
+    stressEntry:numberValue('stressEntry',6),stressExit:numberValue('stressExit',35),stressShock:numberValue('stressShock',-15),stressVolMultiplier:numberValue('stressVolMultiplier',2),
+    shockReturns:[numberValue('shockYear1',-25)/100,numberValue('shockYear2',-15)/100,numberValue('shockYear3',5)/100],randomSeed:$('randomSeed').value.trim()
+  };
+}
+function validateInputs(p){
+  const errs=[];
+  if(!Number.isInteger(p.currentAge)||p.currentAge<18||p.currentAge>110) errs.push('現在年齢は18〜110歳の整数で入力してください。');
+  if(!Number.isInteger(p.endAge)||p.endAge<=p.currentAge||p.endAge>120) errs.push('終了年齢は現在年齢より大きく、120歳以下の整数にしてください。');
+  if(!Number.isInteger(p.accumulationYears)||p.accumulationYears<0) errs.push('積立期間は0以上の整数で入力してください。');
+  if(Number.isFinite(p.currentAge)&&Number.isFinite(p.endAge)&&p.currentAge+p.accumulationYears>=p.endAge) errs.push('FIRE開始年齢が終了年齢以上です。積立期間を短くするか終了年齢を延ばしてください。');
+  const nonneg=['mutualFunds','stocks','cash','dividend','monthlyInvest','monthlyCash','expenseUnder60','expense60to64','expense65plus','cashTarget','annualPension'];
+  nonneg.forEach(k=>{if(!Number.isFinite(p[k])||p[k]<0) errs.push(`${fieldName(k)}は0以上で入力してください。`);});
+  if(!Number.isInteger(p.pensionStartAge)||p.pensionStartAge<40||p.pensionStartAge>100) errs.push('年金受給開始年齢は40〜100歳の整数で入力してください。');
+  if(p.inflation < -10 || p.inflation>30) errs.push('インフレ率は−10〜30%の範囲で入力してください。');
+  if(p.fundsExpectedReturn < -100 || p.fundsExpectedReturn>100) errs.push('投資信託の期待リターンは−100〜100%の範囲で入力してください。');
+  if(p.stocksExpectedReturn < -100 || p.stocksExpectedReturn>100) errs.push('個別株の期待リターンは−100〜100%の範囲で入力してください。');
+  if(p.fundsVolatility<0||p.fundsVolatility>150) errs.push('投資信託の標準偏差は0〜150%の範囲で入力してください。');
+  if(p.stocksVolatility<0||p.stocksVolatility>150) errs.push('個別株の標準偏差は0〜150%の範囲で入力してください。');
+  if(p.normalCorrelation < -1 || p.normalCorrelation > 1 || p.stressCorrelation < -1 || p.stressCorrelation > 1) errs.push('相関係数は−1〜1の範囲で入力してください。');
+  if(!Number.isInteger(p.trials)||p.trials<100||p.trials>100000) errs.push('試行回数は100〜100,000回の整数で入力してください。');
+  if(p.withdrawalTax<0||p.withdrawalTax>=100) errs.push('売却時実効税率は0%以上100%未満にしてください。');
+  if(p.crashThreshold < -100 || p.crashThreshold>100) errs.push('単年暴落判定の閾値は−100〜100%の範囲で入力してください。');
+  if(p.drawdownThreshold < -100 || p.drawdownThreshold>0) errs.push('直近ピークからの下落判定は−100〜0%の範囲で入力してください。');
+  if(p.stressEntry<0 || p.stressEntry>100) errs.push('ストレス局面への移行確率は0〜100%で入力してください。');
+  if(p.stressExit<=0 || p.stressExit>100) errs.push('ストレス局面からの回復確率は0%超〜100%で入力してください。');
+  if(p.stressShock < -100 || p.stressShock>100) errs.push('ストレス局面の共通リターン補正は−100〜100%で入力してください。');
+  if(p.stressVolMultiplier<0 || p.stressVolMultiplier>5) errs.push('ストレス時の標準偏差倍率は0〜5倍で入力してください。');
+  if(p.shockReturns.some(v=>v < -1 || v > 3)) errs.push('FIRE直後の各年リターンは−100〜300%の範囲で入力してください。');
+  return errs;
+}
+function fieldName(k){
+  const map={mutualFunds:'投資信託評価額',stocks:'個別株評価額',cash:'現金・預金（キャッシュ・クッション）',dividend:'年間配当金',monthlyInvest:'毎月の投資額',monthlyCash:'毎月の現金貯蓄額',expenseUnder60:'60歳未満の年間生活費',expense60to64:'60〜64歳の年間生活費',expense65plus:'65歳以上の年間生活費',cashTarget:'キャッシュ・クッション目標額',annualPension:'年間年金額'};
+  return map[k]||k;
+}
+function saveInputs(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>{
+    const data={}; inputIds.forEach(id=>{data[id]=$(id).value;});
+    data.cashTargetWasEdited=cashTargetWasEdited;
+    try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));$('saveStatus').textContent='自動保存済み';}
+    catch(e){$('saveStatus').textContent='保存できませんでした（ブラウザ設定を確認してください）';}
+  },250);
+}
+function loadInputs(){
+  let data=null,sourceKey=null;
+  try{
+    let raw=localStorage.getItem(STORAGE_KEY);
+    if(raw) sourceKey=STORAGE_KEY;
+    if(!raw){
+      for(const key of LEGACY_STORAGE_KEYS){
+        raw=localStorage.getItem(key);
+        if(raw){sourceKey=key;break;}
+      }
+    }
+    if(raw)data=JSON.parse(raw);
+  }catch(e){data=null;sourceKey=null;}
+  if(data&&typeof data==='object'){
+    let migratedLegacyData=sourceKey!==STORAGE_KEY;
+    // One-time migration of prior defaults. After writing v5, user-entered values are preserved.
+    if(migratedLegacyData && Object.prototype.hasOwnProperty.call(data,'withdrawalTax') && Number(data.withdrawalTax)===10){
+      data.withdrawalTax='20.315';
+    }
+    // Previous default inflation was 2.0%; migrate that legacy default once to 2.5%.
+    if(migratedLegacyData && Object.prototype.hasOwnProperty.call(data,'inflation') && Number(data.inflation)===2){
+      data.inflation='2.5';
+    }
+    inputIds.forEach(id=>{if(Object.prototype.hasOwnProperty.call(data,id)) $(id).value=data[id];});
+    cashTargetWasEdited=!!data.cashTargetWasEdited;
+    if(migratedLegacyData) saveInputs();
+  }
+}
+function resetInputs(){
+  if(!confirm('入力内容を初期値に戻しますか？保存済みの入力も上書きされます。')) return;
+  inputIds.forEach(id=>{
+    const el=$(id);
+    if(id==='endAge')el.value='100';
+    else if(id==='pensionStartAge')el.value='65';
+    else if(id==='inflation')el.value='2.5';
+    else if(id==='fundsExpectedReturn')el.value='5';
+    else if(id==='fundsVolatility')el.value='18';
+    else if(id==='stocksExpectedReturn')el.value='2';
+    else if(id==='stocksVolatility')el.value='25';
+    else if(id==='normalCorrelation')el.value='0.75';
+    else if(id==='stressCorrelation')el.value='0.90';
+    else if(id==='trials')el.value='10000';
+    else if(id==='withdrawalTax')el.value='20.315';
+    else if(id==='crashThreshold')el.value='-10';
+    else if(id==='drawdownThreshold')el.value='-20';
+    else if(id==='stressEntry')el.value='6';
+    else if(id==='stressExit')el.value='35';
+    else if(id==='stressShock')el.value='-15';
+    else if(id==='stressVolMultiplier')el.value='2';
+    else if(id==='shockYear1')el.value='-25';
+    else if(id==='shockYear2')el.value='-15';
+    else if(id==='shockYear3')el.value='5';
+    else if(['mutualFunds','stocks','cash','dividend','monthlyInvest','monthlyCash','accumulationYears','expenseUnder60','expense60to64','expense65plus','annualPension'].includes(id))el.value='0';
+    else el.value='';
+  });
+  cashTargetWasEdited=false;
+  lastResult=null;$('results').classList.add('hidden');$('validationErrors').classList.add('hidden');
+  saveInputs();refreshDerived();$('runStatus').textContent='入力を初期化しました。';
+}
+inputIds.forEach(id=>{
+  $(id).addEventListener('input',()=>{
+    if(id==='cashTarget') cashTargetWasEdited=true;
+    if(lastResult){
+      lastResult=null;
+      $('results').classList.add('hidden');
+      $('runStatus').textContent='入力条件が変更されたため、前回の結果を非表示にしました。最新条件で再実行してください。';
+    }
+    refreshDerived();saveInputs();
+  });
+});
+$('cash').addEventListener('change',()=>{
+  if(!cashTargetWasEdited){$('cashTarget').value=$('cash').value;saveInputs();}
+});
+$('resetButton').addEventListener('click',resetInputs);
+
+// deterministic PRNG (Mulberry32) when a seed is supplied
+function hashSeed(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function mulberry32(a){return function(){let t=a+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296;};}
+function makeRandom(seed){
+  if(!seed) return Math.random;
+  let state=hashSeed(seed);const rng=mulberry32(state);
+  return rng;
+}
+function normalGenerator(rng){
+  let spare=null;
+  return function(){
+    if(spare!==null){const v=spare;spare=null;return v;}
+    let u=0,v=0;while(u===0)u=rng();while(v===0)v=rng();
+    const mag=Math.sqrt(-2*Math.log(u));
+    const z0=mag*Math.cos(2*Math.PI*v);spare=mag*Math.sin(2*Math.PI*v);return z0;
+  };
+}
+function percentile(sorted,p){
+  if(!sorted.length)return 0;
+  const idx=(sorted.length-1)*p;const lo=Math.floor(idx),hi=Math.ceil(idx);
+  if(lo===hi)return sorted[lo];
+  return sorted[lo]+(sorted[hi]-sorted[lo])*(idx-lo);
+}
+// 必要な税引後手取り額を確保するための売却。戻り値は gross / net / soldOut。
+function sellForNet(requiredNet,risk,taxRate){
+  if(requiredNet<=0||risk<=0)return {gross:0,net:0,soldOut:false};
+  const netAvailable=risk*(1-taxRate);
+  const net=Math.min(requiredNet,netAvailable);
+  const gross=net/(1-taxRate);
+  return {gross:Math.min(gross,risk),net,soldOut:requiredNet>netAvailable+1e-9};
+}
+// ---------- 市場リターン生成モデル ----------
+const MODEL_DEFS = [
+  {key:'normal', label:'通常：資産別・相関正規分布', shortLabel:'通常・相関正規分布', description:'投資信託と日本個別株で異なる平均・標準偏差を設定し、指定相関で連動させる正規分布'},
+  {key:'student', label:'重い裾：相関t分布（自由度5）', shortLabel:'重い裾・相関t分布', description:'資産別の平均・標準偏差と相関を反映した自由度5の標準化Student-t分布。極端な上下変動が出やすい'},
+  {key:'regime', label:'長期低迷：レジーム転換', shortLabel:'長期低迷・レジーム', description:'通常局面とストレス局面をマルコフ過程で切り替え、下落・高ボラティリティの持続を表現'},
+  {key:'fireShock', label:'FIRE直後ショック＋長期低迷', shortLabel:'FIRE直後ショック', description:'FIRE後の最初の3年間に指定リターンを強制し、その後はレジーム転換モデル'}
+];
+
+function standardizedStudentT(norm, df=5){
+  let chi=0;
+  for(let i=0;i<df;i++){const z=norm();chi+=z*z;}
+  const raw=norm()/Math.sqrt(Math.max(1e-12,chi/df));
+  return raw*Math.sqrt((df-2)/df); // df>2の場合、分散を1に標準化
+}
+function correlatedNormals(norm,rho){
+  const z1=norm(),zIndependent=norm();
+  const z2=rho*z1+Math.sqrt(Math.max(0,1-rho*rho))*zIndependent;
+  return [z1,z2];
+}
+function correlatedStudentT(norm,rng,rho,df=5){
+  const [z1,z2]=correlatedNormals(norm,rho);
+  let chi=0;for(let i=0;i<df;i++){const z=norm();chi+=z*z;}
+  const scale=Math.sqrt((df-2)/Math.max(1e-12,chi));
+  return [z1*scale,z2*scale];
+}
+function regimeParameters(p){
+  const entry=p.stressEntry/100, exit=p.stressExit/100;
+  const stationary=entry/(entry+exit);
+  const shock=p.stressShock/100;
+  const muFunds=p.fundsExpectedReturn/100,muStocks=p.stocksExpectedReturn/100;
+  // Stress期は各資産の期待リターンに共通ショックを加算し、通常期の平均を補正して
+  // 長期の算術平均が各資産の入力期待リターンに概ね一致するようにする。
+  const normalMean=(mu)=>stationary>=1?mu:mu-(stationary*shock)/(1-stationary);
+  return {
+    entry,exit,stationary,shock,
+    normalMeanFunds:normalMean(muFunds),normalMeanStocks:normalMean(muStocks),
+    stressMeanFunds:muFunds+shock,stressMeanStocks:muStocks+shock,
+    normalSdFunds:p.fundsVolatility/100,normalSdStocks:p.stocksVolatility/100,
+    stressSdFunds:(p.fundsVolatility/100)*p.stressVolMultiplier,
+    stressSdStocks:(p.stocksVolatility/100)*p.stressVolMultiplier
+  };
+}
+function generateAssetReturns(p,rng,norm,modelKey,stressState,regime,forcedShock){
+  if(forcedShock!==null){
+    // FIRE直後ショックは市場全体に同じ指定値を強制するストレスシナリオ。
+    return [forcedShock,forcedShock];
+  }
+  const muFunds=p.fundsExpectedReturn/100,muStocks=p.stocksExpectedReturn/100;
+  if(modelKey==='student'){
+    const [zFunds,zStocks]=correlatedStudentT(norm,rng,p.normalCorrelation,5);
+    return [muFunds+(p.fundsVolatility/100)*zFunds,muStocks+(p.stocksVolatility/100)*zStocks];
+  }
+  if(modelKey==='regime'||modelKey==='fireShock'){
+    const rho=stressState?p.stressCorrelation:p.normalCorrelation;
+    const [zFunds,zStocks]=correlatedNormals(norm,rho);
+    const fundsMean=stressState?regime.stressMeanFunds:regime.normalMeanFunds;
+    const stocksMean=stressState?regime.stressMeanStocks:regime.normalMeanStocks;
+    const fundsSd=stressState?regime.stressSdFunds:regime.normalSdFunds;
+    const stocksSd=stressState?regime.stressSdStocks:regime.normalSdStocks;
+    return [fundsMean+fundsSd*zFunds,stocksMean+stocksSd*zStocks];
+  }
+  const [zFunds,zStocks]=correlatedNormals(norm,p.normalCorrelation);
+  return [muFunds+(p.fundsVolatility/100)*zFunds,muStocks+(p.stocksVolatility/100)*zStocks];
+}
+// Pooled sale is split pro-rata across funds and Japanese stocks.
+// stocksSold is returned separately so the dividend entitlement can fall only
+// in proportion to the stock portion actually liquidated (not price movement).
+function sellRiskForNet(requiredNet,mutualFunds,stocks,taxRate){
+  const total=mutualFunds+stocks;
+  const sale=sellForNet(requiredNet,total,taxRate);
+  if(total<=0||sale.gross<=0)return {mutualFunds,stocks,net:sale.net,soldOut:sale.soldOut,stocksSold:0};
+  const fundsShare=mutualFunds/total;
+  const stocksShare=stocks/total;
+  const fundsSold=Math.min(mutualFunds,sale.gross*fundsShare);
+  const stocksSold=Math.min(stocks,sale.gross*stocksShare);
+  return {
+    mutualFunds:Math.max(0,mutualFunds-fundsSold),
+    stocks:Math.max(0,stocks-stocksSold),
+    net:sale.net,soldOut:sale.soldOut,stocksSold
+  };
+}
+function simulateTrial(p,rng,norm,ages,modelKey){
+  let mutualFunds=p.mutualFunds,stocks=p.stocks,cash=p.cash;
+  // 配当権利は初期個別株保有を100%として開始。価格変動では変えず、
+  // 個別株を実際に売却した割合だけ段階的に減らす。
+  let dividendRetention=stocks>1e-9?1:0;
+  const initialRisk=mutualFunds+stocks;
+  // 月次投資額はシミュレーション開始時点の保有比率で固定配分。両方ゼロなら投信へ全額。
+  const fundsContributionShare=initialRisk>0?mutualFunds/initialRisk:1;
+  const fireAge=p.currentAge+p.accumulationYears;
+  const series=new Float64Array(ages.length);
+  series[0]=mutualFunds+stocks+cash;
+  let minAssets=series[0];
+  let firstDepletionAge=null;
+  let marketIndex=1,marketPeak=1,maxDrawdownMagnitude=0;
+  const tax=p.withdrawalTax/100, inflation=p.inflation/100;
+  const annualInvest=p.monthlyInvest*12, annualSaving=p.monthlyCash*12;
+  const regime=regimeParameters(p);
+  let stressState=(modelKey==='regime'||modelKey==='fireShock') ? rng()<regime.stationary : false;
+
+  for(let y=0;y<ages.length-1;y++){
+    const ageStart=ages[y], ageEnd=ages[y+1];
+    if(firstDepletionAge!==null){series[y+1]=0;continue;}
+
+    // FIRE開始時点で総資産が既に0円なら、その時点で資産枯渇と判定する。
+    // FIRE前の積立期間中に0円であること自体は破綻扱いせず、FIRE開始時点で判定する。
+    const assetsAtYearStart=mutualFunds+stocks+cash;
+    if(ageStart>=fireAge && assetsAtYearStart<=1e-9){
+      firstDepletionAge=ageStart;
+      mutualFunds=0;stocks=0;cash=0;
+      series[y]=0;series[y+1]=0;
+      if(minAssets>0)minAssets=0;
+      continue;
+    }
+
+    const riskBefore=mutualFunds+stocks;
+    const retirementYear=ageStart-fireAge;
+    const hasForcedShock=modelKey==='fireShock' && retirementYear>=0 && retirementYear<3;
+    const forcedShock=hasForcedShock?p.shockReturns[retirementYear]:null;
+    let [fundsReturn,stocksReturn]=generateAssetReturns(p,rng,norm,modelKey,stressState,regime,forcedShock);
+    fundsReturn=Math.max(-1,fundsReturn);
+    stocksReturn=Math.max(-1,stocksReturn);
+
+    mutualFunds=Math.max(0,mutualFunds*(1+fundsReturn));
+    stocks=Math.max(0,stocks*(1+stocksReturn));
+    if(stocks<=1e-9)dividendRetention=0;
+    const riskAfter=mutualFunds+stocks;
+    const portfolioReturn=riskBefore>0?(riskAfter/riskBefore)-1:
+      (fundsContributionShare*fundsReturn+(1-fundsContributionShare)*stocksReturn);
+    marketIndex=Math.max(0,marketIndex*(1+portfolioReturn));
+    marketPeak=Math.max(marketPeak,marketIndex);
+    const marketDrawdown=marketPeak>0?(marketIndex/marketPeak)-1:-1;
+    maxDrawdownMagnitude=Math.max(maxDrawdownMagnitude,-marketDrawdown*100);
+
+    if((modelKey==='regime'||modelKey==='fireShock')){
+      if(stressState){if(rng()<regime.exit)stressState=false;}
+      else if(rng()<regime.entry)stressState=true;
+    }
+
+    if(ageStart<fireAge){
+      // FIRE前：年末に投資・貯蓄・配当を加算。
+      // 年金受給開始年齢に達していれば、年金も受け取り、現金に積み立てる。
+      mutualFunds+=annualInvest*fundsContributionShare;
+      stocks+=annualInvest*(1-fundsContributionShare);
+      const dividendIncome=p.dividend*dividendRetention;
+      const pensionIncome=ageStart>=p.pensionStartAge?p.annualPension:0;
+      cash+=annualSaving+dividendIncome+pensionIncome;
+    }else{
+      const ageOffset=ageStart-fireAge;
+      let baseExpense;
+      if(ageStart<60) baseExpense=p.expenseUnder60;
+      else if(ageStart<65) baseExpense=p.expense60to64;
+      else baseExpense=p.expense65plus;
+      const expense=baseExpense*Math.pow(1+inflation,ageOffset);
+      const pension=ageStart>=p.pensionStartAge?p.annualPension:0;
+      // 当年の配当は年初時点の保有割合で受け取り、年末の売却による減額は翌年から反映。
+      const dividendIncome=p.dividend*dividendRetention;
+      const income=dividendIncome+pension;
+      const deficit=expense-income;
+      const singleYearCrash=portfolioReturn*100<p.crashThreshold;
+      const prolongedDrawdown=marketDrawdown*100<=p.drawdownThreshold;
+      const crash=singleYearCrash||prolongedDrawdown;
+      if(deficit<=0){
+        // 収入が生活費を上回る場合、余剰分だけ現金に残す。
+        cash+=(-deficit);
+      }else if(crash){
+        // 暴落・高値からの下落継続中：現金を先に使用し、不足分を資産別残高から売却。
+        const cashBeforeSpend=cash+income;
+        const cashUsed=Math.min(cashBeforeSpend,expense);
+        const remaining=expense-cashUsed;
+        cash=Math.max(0,cashBeforeSpend-cashUsed);
+        if(remaining>1e-9){
+          const stocksBeforeSale=stocks;
+          const sale=sellRiskForNet(remaining,mutualFunds,stocks,tax);
+          mutualFunds=sale.mutualFunds;stocks=sale.stocks;
+          if(stocksBeforeSale>1e-9 && sale.stocksSold>0){
+            dividendRetention*=Math.max(0,1-sale.stocksSold/stocksBeforeSale);
+          }
+          if(stocks<=1e-9)dividendRetention=0;
+          if(sale.net+1e-7<remaining){
+            mutualFunds=0;stocks=0;cash=0;firstDepletionAge=ageEnd;
+          }
+        }
+      }else{
+        // 通常時：資産別残高を合算し、保有比率に応じて売却。売却税は総売却額に適用。
+        const stocksBeforeSale=stocks;
+        const sale=sellRiskForNet(deficit,mutualFunds,stocks,tax);
+        mutualFunds=sale.mutualFunds;stocks=sale.stocks;
+        if(stocksBeforeSale>1e-9 && sale.stocksSold>0){
+          dividendRetention*=Math.max(0,1-sale.stocksSold/stocksBeforeSale);
+        }
+        if(stocks<=1e-9)dividendRetention=0;
+        const stillNeeded=deficit-sale.net;
+        if(stillNeeded>1e-9){
+          if(cash+1e-9<stillNeeded){
+            mutualFunds=0;stocks=0;cash=0;firstDepletionAge=ageEnd;
+          }else{
+            cash=Math.max(0,cash-stillNeeded);
+          }
+        }
+      }
+
+      // 通常局面のみ、税引後売却額で現金目標額まで補充。
+      if(firstDepletionAge===null && !crash && cash<p.cashTarget-1e-9){
+        const topUp=p.cashTarget-cash;
+        const stocksBeforeSale=stocks;
+        const sale=sellRiskForNet(topUp,mutualFunds,stocks,tax);
+        mutualFunds=sale.mutualFunds;stocks=sale.stocks;
+        if(stocksBeforeSale>1e-9 && sale.stocksSold>0){
+          dividendRetention*=Math.max(0,1-sale.stocksSold/stocksBeforeSale);
+        }
+        if(stocks<=1e-9)dividendRetention=0;
+        cash+=sale.net;
+      }
+    }
+
+    mutualFunds=Math.max(0,mutualFunds);stocks=Math.max(0,stocks);cash=Math.max(0,cash);
+    if(firstDepletionAge!==null){mutualFunds=0;stocks=0;cash=0;}
+    const total=mutualFunds+stocks+cash;
+    series[y+1]=total;
+    if(total<minAssets)minAssets=total;
+    if(firstDepletionAge===null && ageStart>=fireAge && total<=1e-9){
+      firstDepletionAge=ageEnd;mutualFunds=0;stocks=0;cash=0;series[y+1]=0;
+    }
+  }
+  return {series,minAssets,firstDepletionAge,maxDrawdownMagnitude};
+}
+
+async function runOneModel(p,model,ages,progressCallback){
+  const ageCount=ages.length;
+  const byAge=Array.from({length:ageCount},()=>new Float64Array(p.trials));
+  const minimums=new Float64Array(p.trials);
+  const drawdowns=new Float64Array(p.trials);
+  const depletionAges=[];
+  const seed=p.randomSeed?`${p.randomSeed}|${model.key}`:'';
+  const rng=makeRandom(seed),norm=normalGenerator(rng);
+  const batchSize=Math.max(100,Math.min(500,Math.ceil(p.trials/60)));
+  for(let startIndex=0;startIndex<p.trials;startIndex+=batchSize){
+    const stop=Math.min(p.trials,startIndex+batchSize);
+    for(let i=startIndex;i<stop;i++){
+      const r=simulateTrial(p,rng,norm,ages,model.key);
+      for(let a=0;a<ageCount;a++)byAge[a][i]=r.series[a];
+      minimums[i]=r.minAssets;
+      drawdowns[i]=r.maxDrawdownMagnitude;
+      if(r.firstDepletionAge!==null)depletionAges.push(r.firstDepletionAge);
+    }
+    progressCallback(stop/p.trials);
+    await new Promise(resolve=>setTimeout(resolve,0));
+  }
+  const quantiles=[];
+  const probs=[.01,.05,.10,.25,.50,.75,.90,.95,.99];
+  for(let a=0;a<ageCount;a++){
+    const sorted=Array.from(byAge[a]).sort((x,y)=>x-y);
+    quantiles.push({
+      q1:percentile(sorted,.01),q5:percentile(sorted,.05),q10:percentile(sorted,.10),
+      q25:percentile(sorted,.25),q50:percentile(sorted,.50),q75:percentile(sorted,.75),
+      q90:percentile(sorted,.90),q95:percentile(sorted,.95),q99:percentile(sorted,.99)
+    });
+  }
+  const sortedMin=Array.from(minimums).sort((a,b)=>a-b);
+  const sortedDrawdowns=Array.from(drawdowns).sort((a,b)=>a-b);
+  const sortedDepletion=[...depletionAges].sort((a,b)=>a-b);
+  const depletionCountByAge=new Array(ageCount).fill(0);
+  depletionAges.forEach(age=>{const idx=age-ages[0];if(idx>=0&&idx<ageCount)depletionCountByAge[idx]++;});
+  let cumulative=0;
+  const depletionPct=depletionCountByAge.map(n=>{cumulative+=n;return cumulative/p.trials*100;});
+  return {
+    model,quantiles,sortedMin,sortedDrawdowns,sortedDepletion,depletionPct,
+    success:(p.trials-depletionAges.length)/p.trials*100,
+    depletionCount:depletionAges.length
+  };
+}
+
+async function runSimulation(){
+  const p=getInputs();
+  const errs=validateInputs(p);
+  if(errs.length){$('validationErrors').innerHTML='<strong>入力内容を確認してください。</strong><br>'+errs.map(e=>'・'+escapeHtml(e)).join('<br>');$('validationErrors').classList.remove('hidden');$('runStatus').textContent='入力エラーがあります。';return;}
+  $('validationErrors').classList.add('hidden');$('runButton').disabled=true;$('runButton').textContent='4モデルを計算中…';$('results').classList.add('hidden');$('progressBar').style.width='0%';
+  const start=performance.now();
+  const ages=Array.from({length:p.endAge-p.currentAge+1},(_,i)=>p.currentAge+i);
+  const allResults={};
+  try{
+    for(let m=0;m<MODEL_DEFS.length;m++){
+      const model=MODEL_DEFS[m];
+      $('runStatus').textContent=`${model.label}を計算中…`;
+      const result=await runOneModel(p,model,ages,fraction=>{
+        const pct=Math.round(((m+fraction)/MODEL_DEFS.length)*100);
+        $('progressBar').style.width=pct+'%';
+        $('runStatus').textContent=`${model.label}：${Math.round(fraction*100)}%（全体 ${pct}%）`;
+      });
+      allResults[model.key]=result;
+    }
+    const elapsed=performance.now()-start;
+    lastResult={p,ages,allResults,elapsed,fireIndex:p.accumulationYears};
+    // 詳細グラフの選択モデルはユーザーの選択を維持する。初期値は通常モデル（01）。
+    if(!['normal','student','regime','fireShock'].includes($('scenarioSelect').value)) $('scenarioSelect').value='normal';
+    $('results').classList.remove('hidden');
+    renderResults(lastResult);
+    $('runStatus').textContent=`完了：4モデル × ${p.trials.toLocaleString('ja-JP')}回、合計${(p.trials*4).toLocaleString('ja-JP')}試行を ${(elapsed/1000).toFixed(2)} 秒で計算しました。`;
+    $('progressBar').style.width='100%';
+    $('results').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(err){
+    console.error(err);$('runStatus').textContent='計算中にエラーが発生しました：'+err.message;
+  }finally{$('runButton').disabled=false;$('runButton').textContent='▶ 4モデルをシミュレーション';}
+}
+
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function activeModelResult(){
+  if(!lastResult)return null;
+  const key=$('scenarioSelect').value||'normal';
+  return lastResult.allResults[key]||lastResult.allResults.normal;
+}
+function formatMan(v){
+  return formatMoneyMan(v);
+}
+function renderResults(r){
+  $('metricFireAge').textContent=r.p.currentAge+r.p.accumulationYears+'歳';
+  $('resultSummary').textContent=`${r.p.trials.toLocaleString('ja-JP')}回／モデル・4モデル合計${(r.p.trials*4).toLocaleString('ja-JP')}試行・${r.p.currentAge}〜${r.p.endAge}歳・投信 ${r.p.fundsExpectedReturn}%（σ${r.p.fundsVolatility}%）／日本株 ${r.p.stocksExpectedReturn}%（σ${r.p.stocksVolatility}%）`;
+  $('modelCompareTable').innerHTML=MODEL_DEFS.map(model=>{
+    const m=r.allResults[model.key];
+    const depletion=m.sortedDepletion.length?fmt(percentile(m.sortedDepletion,.5),1)+'歳':'枯渇なし';
+    const dd=percentile(m.sortedDrawdowns,.90);
+    return `<tr><td><strong>${escapeHtml(model.shortLabel)}</strong></td><td>${fmt(m.success,1)}%</td><td>${depletion}</td><td>${formatMoneyMan(percentile(m.sortedMin,.05))}</td><td>${formatMoneyMan(percentile(m.sortedMin,.01))}</td><td>${fmt(dd,1)}%</td></tr>`;
+  }).join('');
+  renderSelectedModel();
+}
+function renderSelectedModel(){
+  syncScenarioPicker();
+  if(!lastResult)return;
+  const m=activeModelResult(),r=lastResult;
+  $('metricSuccess').textContent=fmt(m.success,1)+'%';
+  $('metricSuccess').className='value '+(m.success>=90?'good':m.success>=70?'caution':'bad');
+  const depletionAlert=$('depletionAlert');
+  if(m.depletionCount>0){
+    const rate=m.depletionCount/r.p.trials*100;
+    const medianAge=fmt(percentile(m.sortedDepletion,.5),1)+'歳';
+    depletionAlert.classList.remove('hidden');
+    depletionAlert.innerHTML=`<span class="alert-symbol" aria-hidden="true">!</span><div><strong>資産破綻が発生しています</strong><p>${r.p.trials.toLocaleString('ja-JP')}回中 ${m.depletionCount.toLocaleString('ja-JP')}回（${fmt(rate,1)}%）で資産が0円になりました。枯渇年齢の中央値は${medianAge}です。年齢別詳細表では、0円になった分位点に「破綻」と表示しています。</p></div>`;
+  }else{
+    depletionAlert.classList.add('hidden');depletionAlert.innerHTML='';
+  }
+  $('metricDepletion').textContent=m.sortedDepletion.length?fmt(percentile(m.sortedDepletion,.5),1)+'歳':'枯渇なし';
+  $('metricFireAssets').textContent=formatMoneyMan(m.quantiles[r.fireIndex].q50);
+  $('metricMinOne').textContent=formatMoneyMan(percentile(m.sortedMin,.01));
+  $('metricMaxDD').textContent=fmt(percentile(m.sortedDrawdowns,.90),1)+'%';
+  const mins=[
+    ['シミュレーション中の最高値',m.sortedMin[m.sortedMin.length-1]],
+    ['99パーセンタイル',percentile(m.sortedMin,.99)],['95パーセンタイル',percentile(m.sortedMin,.95)],
+    ['90パーセンタイル',percentile(m.sortedMin,.90)],['75パーセンタイル',percentile(m.sortedMin,.75)],
+    ['中央値（50パーセンタイル）',percentile(m.sortedMin,.50)],['25パーセンタイル',percentile(m.sortedMin,.25)],
+    ['10パーセンタイル',percentile(m.sortedMin,.10)],['5パーセンタイル',percentile(m.sortedMin,.05)],
+    ['1パーセンタイル',percentile(m.sortedMin,.01)],['シミュレーション中の最低値',m.sortedMin[0]]
+  ];
+  $('minimumTable').innerHTML=mins.map(([name,val])=>`<tr><td>${name}</td><td class="${val<=1e-9?'':' '+assetValueClass(val)}">${formatAssetValueMarkup(val,true,false)}</td></tr>`).join('');
+  $('ageTable').innerHTML=r.ages.map((age,i)=>{
+    const q=m.quantiles[i];
+    const isPostFire=age>=r.p.currentAge+r.p.accumulationYears;
+    const amountCell=(v,median=false)=>{
+      const depleted=isPostFire&&v<=1e-9;
+      const cellClass=depleted?'asset-zero-cell':assetValueClass(v);
+      return `<td class="${cellClass}">${formatAssetValueMarkup(v,median,depleted)}</td>`;
+    };
+    return `<tr><td>${age}歳</td>${amountCell(q.q1)}${amountCell(q.q5)}${amountCell(q.q10)}${amountCell(q.q25)}${amountCell(q.q50,true)}${amountCell(q.q75)}${amountCell(q.q90)}${amountCell(q.q95)}${amountCell(q.q99)}<td>${fmt(m.depletionPct[i],1)}%</td></tr>`;
+  }).join('');
+  const model=MODEL_DEFS.find(x=>x.key===m.model.key);
+  $('resultNotes').innerHTML=`<strong>選択モデル：</strong>${escapeHtml(model.label)}。${escapeHtml(model.description)}。成功確率はFIRE開始時点以降、終了年齢まで一度も総資産が0円にならなかった試行の割合です。FIRE前の積立期間中に0円であることは破綻扱いせず、FIRE開始時点で0円の場合はその時点で破綻と判定します。枯渇年齢中央値は枯渇した試行のみを対象にしています。<br><strong>資産別の前提：</strong>投資信託は期待リターン${fmt(r.p.fundsExpectedReturn,1)}%・標準偏差${fmt(r.p.fundsVolatility,1)}%、日本個別株は株価上昇率${fmt(r.p.stocksExpectedReturn,1)}%・標準偏差${fmt(r.p.stocksVolatility,1)}%。通常時相関${fmt(r.p.normalCorrelation,2)}、ストレス時相関${fmt(r.p.stressCorrelation,2)}です。毎月投資額は開始時点の保有比率で配分しています。<br><strong>下落判定：</strong>資産加重平均の単年リターンが${fmt(r.p.crashThreshold,1)}%未満、または市場指数が直近ピークから${fmt(r.p.drawdownThreshold,1)}%以下に下落した場合は現金優先です。<br><strong>ストレス時の補正：</strong>共通リターン補正${fmt(r.p.stressShock,1)}%pt、標準偏差倍率${fmt(r.p.stressVolMultiplier,1)}倍。<br><strong>配当金：</strong>初期入力額に個別株の残存保有割合を掛けて算出します。株価変動だけでは減額せず、生活費不足時・暴落時・キャッシュ・クッション補充時のリスク資産売却で個別株部分を売却した割合だけ翌年以降の配当金が減少します。個別株残高が0円になれば配当金も0円です。追加購入による増配は計上しません。<br><strong>年金開始：</strong>${r.p.pensionStartAge}歳。受給開始年齢以降、FIRE前は年金をキャッシュ・クッションへ加算し、FIRE後は生活費に充当します。年金額は名目固定で、インフレ増額しません。FIRE前の毎月現金貯蓄額に年金分を含めている場合は二重計上にご注意ください。グラフ内の縦線で受給開始年齢を示しています。FIRE直後ショックモデルの最初の3年間は、市場全体への指定ショックを両資産に適用します。<br><strong>最大下落率：</strong>各試行の資産加重運用指数（入出金の影響を除く）について、ピークからの最大下落率を集計しています。<br>${r.p.randomSeed?`乱数シード「${escapeHtml(r.p.randomSeed)}」をモデルごとに分けて使用しています。同じ条件・シードで再現できます。`:'乱数シードが空欄のため、再実行すると異なる結果になります。'} 計算時間：${(r.elapsed/1000).toFixed(2)}秒（4モデル合計）。`;
+  drawFanChart(r,m);drawDepletionChart(r,m);
+}
+
+function chartDimensions(el){
+  const width=Math.max(340,Math.round(el.getBoundingClientRect().width||820));
+  const height=Math.max(380,Math.min(500,Math.round(width*.48)));
+  el.style.height=height+'px';
+  return {width,height};
+}
+function svgHeader(width,height,label){
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHtml(label)}" preserveAspectRatio="none"><rect class="chart-svg-bg" x="0" y="0" width="${width}" height="${height}"/>`;
+}
+function axisSvg(parts,width,height,plot,ages,yMax,formatter,options={}){
+  const {left,right,top,bottom}=plot;
+  if(options.yStep){
+    for(let value=0;value<=yMax+1e-9;value+=options.yStep){
+      const y=bottom-(bottom-top)*value/yMax;
+      const major=value%(options.majorYEvery||5000)===0;
+      parts.push(`<line class="chart-svg-grid" x1="${left}" y1="${y}" x2="${right}" y2="${y}" opacity="${major?1:.62}" stroke-width="${major?1.1:.7}"/>`);
+      parts.push(`<text class="chart-svg-axis" x="${left-9}" y="${y+4}" text-anchor="end">${escapeHtml(formatter(value))}</text>`);
+    }
+  }else{
+    for(let i=0;i<=5;i++){
+      const value=yMax*(1-i/5),y=top+(bottom-top)*i/5;
+      parts.push(`<line class="chart-svg-grid" x1="${left}" y1="${y}" x2="${right}" y2="${y}"/>`);
+      parts.push(`<text class="chart-svg-axis" x="${left-9}" y="${y+4}" text-anchor="end">${escapeHtml(formatter(value))}</text>`);
+    }
+  }
+  if(options.ageGrid){
+    const first=ages[0],last=ages[ages.length-1];
+    const firstFive=Math.ceil(first/5)*5;
+    const mobileLabels=window.matchMedia('(max-width: 620px)').matches;
+    const labelEvery=mobileLabels?10:5;
+    const shown=new Set([first,last]);
+    for(let age=firstFive;age<=last;age+=5){
+      const idx=age-first,x=left+(right-left)*idx/Math.max(1,ages.length-1);
+      parts.push(`<line class="chart-svg-grid" x1="${x}" y1="${top}" x2="${x}" y2="${bottom}" opacity=".8" stroke-width=".8"/>`);
+      if(age%labelEvery===0)shown.add(age);
+    }
+    [...shown].sort((a,b)=>a-b).forEach(age=>{
+      const idx=age-first,x=left+(right-left)*idx/Math.max(1,ages.length-1);
+      parts.push(`<line x1="${x}" y1="${bottom}" x2="${x}" y2="${bottom+5}" stroke="#94a3b8" stroke-width="1"/>`);
+      parts.push(`<text class="chart-svg-axis" x="${x}" y="${bottom+21}" text-anchor="middle">${age}歳</text>`);
+    });
+  }else{
+    const ticks=Math.min(7,ages.length);
+    for(let i=0;i<ticks;i++){
+      const idx=Math.round(i*(ages.length-1)/Math.max(1,ticks-1));
+      const x=left+(right-left)*idx/Math.max(1,ages.length-1);
+      parts.push(`<line x1="${x}" y1="${bottom}" x2="${x}" y2="${bottom+5}" stroke="#94a3b8" stroke-width="1"/>`);
+      parts.push(`<text class="chart-svg-axis" x="${x}" y="${bottom+21}" text-anchor="middle">${ages[idx]}歳</text>`);
+    }
+  }
+  parts.push(`<text class="chart-svg-label" x="${(left+right)/2}" y="${height-7}" text-anchor="middle">年齢</text>`);
+  parts.push(`<line x1="${left}" y1="${top}" x2="${left}" y2="${bottom}" stroke="#94a3b8" stroke-width="1.1"/>`);
+  parts.push(`<line x1="${left}" y1="${bottom}" x2="${right}" y2="${bottom}" stroke="#94a3b8" stroke-width="1.1"/>`);
+}
+function bandPath(data,lowKey,highKey,x,y){
+  if(!data.length)return '';
+  let path='';
+  data.forEach((q,i)=>{path+=(i?'L':'M')+x(i).toFixed(2)+','+y(q[highKey]).toFixed(2)+' ';});
+  for(let i=data.length-1;i>=0;i--)path+='L'+x(i).toFixed(2)+','+y(data[i][lowKey]).toFixed(2)+' ';
+  return path+'Z';
+}
+function formatAssetAxis(v){
+  const value=Math.round(v);
+  if(value===0)return '0万円';
+  if(value>=10000){
+    const oku=Math.floor(value/10000);
+    const man=String(value%10000).padStart(4,'0');
+    return `${oku.toLocaleString('ja-JP')}億${man}万円`;
+  }
+  return value.toLocaleString('ja-JP')+'万円';
+}
+function drawFanChart(r,m){
+  const el=$('fanChart'),{width:w,height:h}=chartDimensions(el);
+  const left=Math.max(96,w*.10),right=w-22,top=52,bottom=h-45;
+  const plot={left,right,top,bottom};
+  // Input/output amounts are in 万円. 12,000万円 is a fixed 1億2,000万円 chart ceiling.
+  const yMax=12000;
+  const x=i=>left+(right-left)*i/Math.max(1,r.ages.length-1);
+  const y=v=>bottom-(bottom-top)*(v/yMax);
+  const parts=[svgHeader(w,h,'年齢別総資産推移ファングラフ（縦軸上限1億2,000万円）')];
+  axisSvg(parts,w,h,plot,r.ages,yMax,formatAssetAxis,{yStep:1000,majorYEvery:3000,ageGrid:true});
+  parts.push(`<defs><clipPath id="fanPlotClip"><rect x="${left}" y="${top}" width="${right-left}" height="${bottom-top}"/></clipPath></defs>`);
+  parts.push(`<g clip-path="url(#fanPlotClip)">`);
+  parts.push(`<path d="${bandPath(m.quantiles,'q1','q99',x,y)}" fill="#2563eb" fill-opacity=".055"/>`);
+  parts.push(`<path d="${bandPath(m.quantiles,'q5','q95',x,y)}" fill="#2563eb" fill-opacity=".12"/>`);
+  parts.push(`<path d="${bandPath(m.quantiles,'q25','q75',x,y)}" fill="#2563eb" fill-opacity=".23"/>`);
+  const median=m.quantiles.map((q,i)=>(i?'L':'M')+x(i).toFixed(2)+','+y(q.q50).toFixed(2)).join(' ');
+  parts.push(`<path class="chart-svg-line" d="${median}" stroke="#1d4ed8" stroke-width="3.4"/>`);
+
+  const currentX=x(0),fireX=x(r.fireIndex),pensionAge=r.p.pensionStartAge;
+  // Milestone reference lines are shared with the depletion chart for direct age comparison.
+  parts.push(`<line x1="${currentX}" y1="${top}" x2="${currentX}" y2="${bottom}" stroke="#64748b" stroke-width="1.5" stroke-dasharray="2 4"/>`);
+  parts.push(`<line x1="${fireX}" y1="${top}" x2="${fireX}" y2="${bottom}" stroke="#0f766e" stroke-width="1.7" stroke-dasharray="6 5"/>`);
+  let pensionX=null;
+  if(pensionAge>=r.p.currentAge && pensionAge<=r.p.endAge){
+    pensionX=x(pensionAge-r.p.currentAge);
+    parts.push(`<line x1="${pensionX}" y1="${top}" x2="${pensionX}" y2="${bottom}" stroke="#d97706" stroke-width="1.8" stroke-dasharray="3 4"/>`);
+  }else if(pensionAge<r.p.currentAge){
+    pensionX=left;
+    parts.push(`<line x1="${pensionX}" y1="${top}" x2="${pensionX}" y2="${bottom}" stroke="#d97706" stroke-width="1.8" stroke-dasharray="3 4"/>`);
+  }
+  parts.push(`</g>`);
+
+  const addTopLabel=(px,yy,text,color,forceEnd=false)=>{
+    const anchor=forceEnd||px>right-118?'end':'start';
+    const tx=anchor==='end'?Math.max(left+4,Math.min(right-4,px-5)):Math.max(left+4,Math.min(right-4,px+5));
+    parts.push(`<text x="${tx}" y="${yy}" fill="${color}" font-size="10.5" font-weight="850" text-anchor="${anchor}" paint-order="stroke" stroke="#fff" stroke-width="3.5" stroke-linejoin="round">${escapeHtml(text)}</text>`);
+  };
+  addTopLabel(currentX,15,`現在 ${r.p.currentAge}歳`,'#475569');
+  addTopLabel(fireX,29,`FIRE開始 ${r.p.currentAge+r.p.accumulationYears}歳`,'#0f766e',fireX>right-118);
+  if(pensionAge<r.p.currentAge){
+    addTopLabel(pensionX,43,`年金受給中（開始${pensionAge}歳）`,'#b45309',false);
+  }else if(pensionX!==null){
+    addTopLabel(pensionX,43,`年金開始 ${pensionAge}歳`,'#b45309',pensionX>right-118);
+  }
+
+  parts.push(`<line id="fanHoverLine" class="chart-hover-line" x1="${left}" y1="${top}" x2="${left}" y2="${bottom}" visibility="hidden"/>`);
+  parts.push(`<circle id="fanHoverMedian" class="chart-hover-dot" cx="${left}" cy="${bottom}" r="6.5" fill="#1d4ed8" stroke-width="2.5" visibility="hidden"/>`);
+  parts.push(`<rect class="chart-hit-area" x="${left}" y="${top}" width="${right-left}" height="${bottom-top}" data-chart-hit="fan"/>`);
+  parts.push('</svg>');
+  parts.push('<div class="chart-tooltip" id="fanChartTooltip" role="status" aria-live="polite"></div>');
+  el.innerHTML=parts.join('');
+  bindFanChartHover(el,r,m,{w,h,plot,x,y});
+}
+function formatTooltipAsset(v){
+  if(!Number.isFinite(v))return '—';
+  return formatMoneyMan(v);
+}
+// Assets of 5,000万円–1億円 are blue; amounts below 5,000万円 are red.
+function assetValueClass(v){
+  if(!Number.isFinite(v))return '';
+  if(v<5000)return 'asset-value-low';
+  if(v<10000)return 'asset-value-mid';
+  return '';
+}
+function formatAssetValueMarkup(v,bold=false,markDepletion=true){
+  if(!Number.isFinite(v))return '—';
+  if(v<=1e-9){
+    if(markDepletion)return `<span class="depletion-badge">⚠ 破綻</span><strong class="asset-zero-number">0円</strong>`;
+    return `<strong class="asset-zero-neutral">0円</strong>`;
+  }
+  const tag=bold?'strong':'span';
+  return `<${tag} class="${assetValueClass(v)}">${formatMoneyMan(v)}</${tag}>`;
+}
+function bindFanChartHover(el,r,m,geom){
+  const svg=el.querySelector('svg'),tip=el.querySelector('#fanChartTooltip');
+  const hoverLine=svg.querySelector('#fanHoverLine'),hoverMedian=svg.querySelector('#fanHoverMedian');
+  const {w,plot,x,y}=geom;
+  const isMobile=()=>window.matchMedia('(max-width: 620px)').matches;
+  const hide=()=>{tip.style.display='none';tip.classList.remove('mobile-pinned');hoverLine.setAttribute('visibility','hidden');hoverMedian.setAttribute('visibility','hidden');};
+  const show=(clientX,clientY,source='mouse')=>{
+    const rect=svg.getBoundingClientRect(),outer=el.getBoundingClientRect();
+    if(!rect.width||!rect.height)return;
+    const svgX=(clientX-rect.left)/rect.width*w;
+    const ratio=Math.max(0,Math.min(1,(svgX-plot.left)/(plot.right-plot.left)));
+    const i=Math.max(0,Math.min(r.ages.length-1,Math.round(ratio*Math.max(1,r.ages.length-1))));
+    showAge(i,clientX,clientY,source);
+  };
+  const showAge=(i,clientX,clientY,source='keyboard')=>{
+    const outer=el.getBoundingClientRect(),q=m.quantiles[i],cx=x(i),cy=Math.max(plot.top,Math.min(plot.bottom,y(q.q50)));
+    hoverLine.setAttribute('x1',cx);hoverLine.setAttribute('x2',cx);hoverLine.setAttribute('visibility','visible');
+    hoverMedian.setAttribute('cx',cx);hoverMedian.setAttribute('cy',cy);hoverMedian.setAttribute('visibility','visible');
+    const cells=[['99%点',q.q99],['95%点',q.q95],['90%点',q.q90],['75%点',q.q75],['中央値',q.q50],['25%点',q.q25],['10%点',q.q10],['5%点',q.q5],['1%点',q.q1],['累積枯渇',m.depletionPct[i]]];
+    tip.innerHTML=`<div class="chart-tooltip-head"><span>${r.ages[i]}歳時点</span><span>${i<r.fireIndex?'FIRE前':i===r.fireIndex?'FIRE開始':'FIRE後'}</span></div><div class="chart-tooltip-grid">${cells.map(([label,value],idx)=>{const depleted=idx!==9&&i>=r.fireIndex&&value<=1e-9;const content=idx===9?`<strong>${fmt(value,2)}%</strong>`:depleted?`<span class="depletion-badge">⚠ 破綻</span><strong class="asset-zero-number">0円</strong>`:`<strong class="${assetValueClass(value)}">${formatTooltipAsset(value)}</strong>`;return `<div class="chart-tooltip-cell${idx===4?' median':''}${idx===4&&depleted?' depleted':''}"><span>${label}</span>${content}</div>`;}).join('')}</div><div class="chart-tooltip-note">各値は${r.p.trials.toLocaleString('ja-JP')}回の試行による分位点で、高い値から低い値の順です。FIRE開始時点以降の0円は資産破綻を示します。FIRE前の0円は積立期間中の残高で、破綻扱いではありません。縦軸上限を超える値も実数で表示します。</div>`;
+    if(isMobile()||source==='touch'){
+      tip.classList.add('mobile-pinned');tip.style.display='block';
+      tip.setAttribute('aria-label',`${r.ages[i]}歳時点の資産分布`);
+      return;
+    }
+    tip.classList.remove('mobile-pinned');
+    const localX=clientX-outer.left,localY=clientY-outer.top,tw=256,th=246;
+    let leftPos=localX>outer.width-tw-24?localX-tw-14:localX+14;
+    leftPos=Math.max(8,Math.min(outer.width-tw-8,leftPos));
+    let topPos=localY>outer.height-th-8?localY-th-12:localY+10;
+    topPos=Math.max(8,Math.min(outer.height-th-8,topPos));
+    tip.style.left=leftPos+'px';tip.style.top=topPos+'px';tip.style.display='block';
+  };
+  let touchStart=null;
+  el.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')touchStart={x:e.clientX,y:e.clientY};});
+  el.addEventListener('pointerup',e=>{
+    if(e.pointerType!=='touch')return;
+    const moved=touchStart?Math.hypot(e.clientX-touchStart.x,e.clientY-touchStart.y):0;
+    touchStart=null;
+    if(moved>12)return; // Preserve normal vertical page scrolling.
+    if(e.target.closest('.chart-hit-area'))show(e.clientX,e.clientY,'touch');
+  });
+  el.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;show(e.clientX,e.clientY,'mouse');});
+  el.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'&&!isMobile())hide();});
+  // Keyboard support: use left/right arrows to inspect each simulated age.
+  el.tabIndex=0;el.setAttribute('aria-label','年齢別総資産推移。PCはマウスオーバー、スマートフォンはタップ、キーボードは左右矢印キーで年齢ごとの値を確認できます。');
+  let focusIndex=0;
+  el.addEventListener('keydown',e=>{
+    if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+    e.preventDefault();focusIndex=Math.max(0,Math.min(r.ages.length-1,focusIndex+(e.key==='ArrowRight'?1:-1)));
+    const rect=svg.getBoundingClientRect(),px=rect.left+(x(focusIndex)/w)*rect.width,py=rect.top+((plot.top+plot.bottom)/2)/geom.h*rect.height;
+    showAge(focusIndex,px,py,'keyboard');
+  });
+}
+function drawDepletionChart(r,m){
+  const el=$('depletionChart'),{width:w,height:h}=chartDimensions(el);
+  // Match the total-assets chart margins and age grid exactly so the timelines align visually.
+  const left=Math.max(96,w*.10),right=w-22,top=52,bottom=h-45;
+  const plot={left,right,top,bottom};
+  const maxPct=Math.max(5,...m.depletionPct);
+  const yMax=Math.min(100,Math.max(10,Math.ceil(maxPct/10)*10));
+  const x=i=>left+(right-left)*i/Math.max(1,r.ages.length-1);
+  const y=v=>bottom-(bottom-top)*(v/yMax);
+  const parts=[svgHeader(w,h,'年齢別累積枯渇確率')];
+  axisSvg(parts,w,h,plot,r.ages,yMax,v=>v.toFixed(0)+'%',{ageGrid:true});
+  parts.push(`<defs><clipPath id=\"depletionPlotClip\"><rect x=\"${left}\" y=\"${top}\" width=\"${right-left}\" height=\"${bottom-top}\"/></clipPath></defs>`);
+  let line='';m.depletionPct.forEach((v,i)=>{line+=(i?'L':'M')+x(i).toFixed(2)+','+y(v).toFixed(2)+' ';});
+  const area=line+`L${x(m.depletionPct.length-1)},${bottom} L${x(0)},${bottom} Z`;
+  parts.push(`<g clip-path="url(#depletionPlotClip)">`);
+  parts.push(`<path d="${area}" fill="#d97706" fill-opacity=".12"/>`);
+  parts.push(`<path class="chart-svg-line" d="${line}" stroke="#c56a0a" stroke-width="2.8"/>`);
+  // The same current-age, FIRE-start and pension-start guides are shown in both charts.
+  const currentX=x(0),fireX=x(r.fireIndex),pensionAge=r.p.pensionStartAge;
+  parts.push(`<line x1="${currentX}" y1="${top}" x2="${currentX}" y2="${bottom}" stroke="#64748b" stroke-width="1.5" stroke-dasharray="2 4"/>`);
+  parts.push(`<line x1="${fireX}" y1="${top}" x2="${fireX}" y2="${bottom}" stroke="#0f766e" stroke-width="1.7" stroke-dasharray="6 5"/>`);
+  let pensionX=null;
+  if(pensionAge>=r.p.currentAge && pensionAge<=r.p.endAge){
+    pensionX=x(pensionAge-r.p.currentAge);
+    parts.push(`<line x1="${pensionX}" y1="${top}" x2="${pensionX}" y2="${bottom}" stroke="#d97706" stroke-width="1.8" stroke-dasharray="3 4"/>`);
+  }else if(pensionAge<r.p.currentAge){
+    pensionX=left;
+    parts.push(`<line x1="${pensionX}" y1="${top}" x2="${pensionX}" y2="${bottom}" stroke="#d97706" stroke-width="1.8" stroke-dasharray="3 4"/>`);
+  }
+  parts.push(`</g>`);
+  const addTopLabel=(px,yy,text,color,forceEnd=false)=>{
+    const anchor=forceEnd||px>right-118?'end':'start';
+    const tx=anchor==='end'?Math.max(left+4,Math.min(right-4,px-5)):Math.max(left+4,Math.min(right-4,px+5));
+    parts.push(`<text x="${tx}" y="${yy}" fill="${color}" font-size="10.5" font-weight="850" text-anchor="${anchor}" paint-order="stroke" stroke="#fff" stroke-width="3.5" stroke-linejoin="round">${escapeHtml(text)}</text>`);
+  };
+  addTopLabel(currentX,15,`現在 ${r.p.currentAge}歳`,'#475569');
+  addTopLabel(fireX,29,`FIRE開始 ${r.p.currentAge+r.p.accumulationYears}歳`,'#0f766e',fireX>right-118);
+  if(pensionAge<r.p.currentAge){
+    addTopLabel(pensionX,43,`年金受給中（開始${pensionAge}歳）`,'#b45309',false);
+  }else if(pensionX!==null){
+    addTopLabel(pensionX,43,`年金開始 ${pensionAge}歳`,'#b45309',pensionX>right-118);
+  }
+  m.depletionPct.forEach((v,i)=>parts.push(`<circle class="chart-svg-point" cx="${x(i)}" cy="${y(v)}" r="2.5" fill="#c56a0a"><title>${r.ages[i]}歳：累積枯渇確率 ${fmt(v,2)}%</title></circle>`));
+  parts.push('</svg>');el.innerHTML=parts.join('');
+}
+function saveSvg(containerId,fileName){
+  const svg=$(containerId).querySelector('svg');if(!svg)return;
+  const clone=svg.cloneNode(true);
+  clone.setAttribute('xmlns','http://www.w3.org/2000/svg');
+  const xml='<?xml version="1.0" encoding="UTF-8"?>\n'+new XMLSerializer().serializeToString(clone);
+  const blob=new Blob([xml],{type:'image/svg+xml;charset=utf-8'});
+  const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=fileName;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+}
+function syncScenarioPicker(){
+  const key=$('scenarioSelect').value||'normal';
+  document.querySelectorAll('.model-option').forEach(button=>{
+    const active=button.dataset.model===key;
+    button.setAttribute('aria-pressed',active?'true':'false');
+  });
+  const model=MODEL_DEFS.find(item=>item.key===key);
+  if(model)$('scenarioCurrentLabel').textContent='現在表示中：'+model.shortLabel;
+}
+document.querySelectorAll('.model-option').forEach(button=>{
+  button.addEventListener('click',()=>{
+    $('scenarioSelect').value=button.dataset.model;
+    renderSelectedModel();
+  });
+});
+$('scenarioSelect').addEventListener('change',()=>{syncScenarioPicker();renderSelectedModel();});
+syncScenarioPicker();
+$('saveFanSvg').addEventListener('click',()=>saveSvg('fanChart','fire_asset_fan_chart.svg'));
+$('saveDepletionSvg').addEventListener('click',()=>saveSvg('depletionChart','fire_depletion_probability.svg'));
+if(window.ResizeObserver){
+  const chartObserver=new ResizeObserver(()=>{if(lastResult){const m=activeModelResult();drawFanChart(lastResult,m);drawDepletionChart(lastResult,m);}});
+  chartObserver.observe($('fanChart'));chartObserver.observe($('depletionChart'));
+}
+window.addEventListener('resize',()=>{if(lastResult){const m=activeModelResult();drawFanChart(lastResult,m);drawDepletionChart(lastResult,m);}});
+
+function downloadCSV(){
+  if(!lastResult)return;
+  const r=lastResult,m=activeModelResult();
+  const rows=[['表示モデル',m.model.label],[],['年齢','1パーセンタイル（万円）','5パーセンタイル（万円）','10パーセンタイル（万円）','25パーセンタイル（万円）','中央値（万円）','75パーセンタイル（万円）','90パーセンタイル（万円）','95パーセンタイル（万円）','99パーセンタイル（万円）','累積枯渇確率（%）']];
+  r.ages.forEach((age,i)=>{const q=m.quantiles[i];rows.push([age,q.q1,q.q5,q.q10,q.q25,q.q50,q.q75,q.q90,q.q95,q.q99,m.depletionPct[i]]);});
+  const csv='\uFEFF'+rows.map(row=>row.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\r\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`fire_simulation_${m.model.key}.csv`;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+}
+$('runButton').addEventListener('click',runSimulation);
+$('exportButton').addEventListener('click',downloadCSV);
+
+// Restore authenticated state. If LocalStorage is unavailable, password is required each time.
+try{if(localStorage.getItem(AUTH_KEY)==='1')showApp();}catch(e){}
+</script>
+</body>
+</html>
